@@ -1,0 +1,18 @@
+{
+  "name": "Green Generation — Pengumuman Rekrutmen",
+  "short_name": "Green Generation",
+  "description": "Portal resmi pengumuman hasil seleksi Green Generation Talent 2026.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#0E4743",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
+    }
+  ]
+}
