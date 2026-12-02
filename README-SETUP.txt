@@ -1,29 +1,111 @@
-GREEN GENERATION — PERBAIKAN REAL-TIME VOTING
+GREEN GENERATION — PEMILIHAN REALTIME (NETLIFY + GOOGLE SHEETS)
 
-APA YANG DIPERBAIKI
-- Pengiriman suara sekarang harus berhasil di server sebelum aplikasi mengonfirmasi suara.
-- Google Sheets menjadi sumber data utama (bukan localStorage).
-- Dashboard dan status voting mengambil data bersama dan polling setiap 4 detik.
-- Validasi satu suara per nomor induk dilakukan di server dengan LockService.
-- Daftar NIA/nama pemilih tidak dikirim ke endpoint publik; akses daftar lengkap dibatasi untuk admin.
-- Admin: tambah pemilih, buka/tutup voting, dan reset suara melalui backend.
+FITUR YANG SUDAH DIPASANG
+- Halaman publik /pemilihan menampilkan perolehan suara realtime (polling 2 detik).
+- Satu NIA hanya bisa dipakai sekali. Setelah suara terkirim, NIA hangus di server.
+- Ada peringatan + konfirmasi sebelum kirim: suara hanya sekali dan TIDAK DAPAT DIUBAH.
+- Panel admin /admin/election bisa:
+  * buka/tutup voting,
+  * melihat hasil realtime dan siapa yang sementara memimpin,
+  * mengubah nomor & nama kandidat,
+  * import NIA lewat CSV/JSON, melihat status "NIA hangus", dan menghapus NIA yang belum memilih,
+  * mengosongkan seluruh suara (reset, NIA aktif kembali),
+  * mengunduh XLSX dengan 3 sheet (Ringkasan, Suara Masuk, Daftar Pemilih)
+    dan CSV berisi rincian satu baris per suara masuk.
+- Saat SEMUA pemilih sudah memilih:
+  * voting otomatis ditutup,
+  * sheet FinalResults otomatis dibuat/diisi di Google Sheet,
+  * tombol export muncul di panel admin.
+- Semua data tetap tersimpan di Google Sheets: Voters, Votes, Candidates, Settings, FinalResults.
 
-LANGKAH SETUP (WAJIB SEBELUM DEPLOY)
-1. Buat Google Sheet khusus voting (disarankan spreadsheet baru agar data lama tidak tersentuh).
-2. Dari Google Sheet itu, buka Extensions > Apps Script. Jika sudah ada kode, backup dahulu. Lalu salin isi GOOGLE_APPS_SCRIPT.gs ke Code.gs.
-3. Simpan. Pilih fungsi setupGreenGeneration lalu klik Run dan berikan izin. Fungsi ini membuat sheet Voters, Votes, Settings dan mengisi daftar 37 pemilih yang sudah ada di ZIP asli.
-4. Setelah setup selesai, buka Project Settings > Script Properties. Salin nilai ADMIN_TOKEN yang dibuat otomatis oleh setupGreenGeneration. Jangan bagikan nilai ini.
-5. Deploy > New deployment > Web app. Execute as: Me. Who has access: Anyone. Deploy dan salin URL /exec. Jika mengubah kode Apps Script nanti, lakukan Deploy > Manage deployments > Edit > New version.
-6. Di Netlify > Site configuration > Environment variables, tambahkan:
-   GOOGLE_APPS_SCRIPT_URL = URL Web App /exec
-   GG_ADMIN_KEY = nilai ADMIN_TOKEN dari Script Properties
-   Pastikan nilainya sama persis. Jangan memasukkan token ke file frontend.
-7. Saat membuka panel admin, setelah login dengan username/password lama, browser akan meminta kunci admin backend. Masukkan nilai ADMIN_TOKEN yang sama. Kunci disimpan di sessionStorage hanya untuk sesi tersebut.
-8. Deploy situs melalui Git-connected deploy atau Netlify CLI agar folder netlify/functions ikut dibangun. Jangan hanya drag-and-drop folder assets statis. netlify.toml sudah disertakan.
-9. Setelah deploy, uji dari dua perangkat/browser berbeda: pilih kandidat di perangkat A, tunggu maksimal 4 detik di dashboard perangkat B. Suara harus muncul di keduanya.
+CATATAN REALTIME
+Realtime di sini memakai polling 2 detik dari browser ke Netlify Function, lalu ke Google Apps Script.
+Ini pilihan paling stabil untuk Netlify Functions + Google Sheets tanpa server WebSocket tambahan.
+Artinya hasil muncul maksimal sekitar 2 detik setelah suara masuk, bukan push instan.
 
-CATATAN PENTING
-- File ZIP yang diterima adalah hasil build (hanya index.html + bundle JS/CSS), bukan source project asli. Patch ini memperbaiki bundle yang ada; perubahan desain tidak dimaksudkan.
-- Login username/password lama yang ada di bundle masih autentikasi sisi-klien dan tidak cukup kuat untuk pemakaian resmi. Endpoint admin terpisah dilindungi ADMIN_TOKEN yang disimpan di Netlify dan Apps Script; jangan bagikan token ini.
-- Jangan menguji dengan suara sungguhan sebelum setup backend selesai. Lakukan uji coba terkontrol terlebih dahulu.
-- Backup Google Sheet sebelum menggunakan fitur kosongkan suara (clearVotes).
+LANGKAH SETUP BACKEND (WAJIB)
+1. Buat Google Sheet baru khusus pemilihan (jangan pakai sheet lain yang penting).
+2. Dari Google Sheet: Extensions > Apps Script.
+3. Salin seluruh isi GOOGLE_APPS_SCRIPT.gs ke Code.gs (ganti kode lama).
+4. Simpan, lalu jalankan fungsi setupGreenGeneration dan izinkan akses.
+   Fungsi ini membuat sheet Voters, Votes, Candidates, Settings, FinalResults dan mengisi
+   37 pemilih + 3 kandidat bawaan.
+5. Buka Project Settings > Script Properties. Salin nilai ADMIN_TOKEN.
+   Jangan bagikan token ini dan jangan menaruhnya di file frontend.
+6. Deploy > New deployment > Web app.
+   Execute as: Me. Who has access: Anyone. Deploy, lalu salin URL /exec.
+7. Setiap kali GOOGLE_APPS_SCRIPT.gs diubah: Deploy > Manage deployments > Edit > New version.
+   (New deployment juga boleh, tetapi URL /exec harus diperbarui di Netlify.)
+
+LANGKAH SETUP NETLIFY
+1. Upload folder ini ke repository GitHub. Jadikan repo PRIVATE karena
+   GOOGLE_APPS_SCRIPT.gs memuat daftar nama dan NIA peserta.
+2. Di Netlify: Add new site > Import an existing project > pilih repo tersebut.
+3. netlify.toml sudah mengatur:
+   Build command: node scripts/build-netlify.mjs
+   Publish directory: dist
+   Functions directory: netlify/functions
+   Script build hanya menyalin file frontend ke dist. Source backend, scripts,
+   README, dan daftar NIA TIDAK ikut dipublikasikan ke web.
+   Jangan drag-and-drop folder root ke Netlify Drop; jika cara itu dipakai,
+   jalankan node scripts/build-netlify.mjs lalu upload isi folder dist saja.
+4. Site configuration > Environment variables, tambahkan:
+   GOOGLE_APPS_SCRIPT_URL = URL Web App /exec dari langkah backend
+   GG_ADMIN_KEY           = nilai ADMIN_TOKEN dari Script Properties
+   Pastikan sama persis. Keduanya hanya dibaca di Netlify Function, bukan di browser.
+5. Deploy ulang site setelah environment variable diisi.
+6. Endpoint /.netlify/functions/voting hanya menerima POST, jadi jangan diuji
+   dengan membuka URL itu langsung di browser. Gunakan panel admin setelah login.
+
+DOMAIN: https://greengenerationkendal.my.id
+Domain ini SUDAH mengarah ke Netlify dan tidak perlu diubah saat deploy baru:
+- Situs Netlify: greengenerationkendal.netlify.app
+- Apex greengenerationkendal.my.id: A 75.2.60.5 (Netlify)
+- www.greengenerationkendal.my.id: CNAME ke greengenerationkendal.netlify.app,
+  lalu diarahkan 301 ke apex.
+- Nameserver domain: Cloudflare (trevor/anastasia.ns.cloudflare.com).
+Setelah deploy, pastikan di Netlify > Domain management:
+- greengenerationkendal.my.id terdaftar sebagai primary domain,
+- HTTPS aktif,
+- www tetap redirect ke apex.
+Tidak ada perubahan kode yang diperlukan untuk domain. Jika situs Netlify dibuat
+ulang dari repo baru, tambahkan lagi domain di Domain management dan ikuti nilai
+DNS yang ditampilkan Netlify.
+
+LOGIN ADMIN
+- Buka /admin.
+- Username: Fahrel
+- Password: CADIZAJA
+- Setelah login, browser akan meminta "kunci admin backend". Isi dengan ADMIN_TOKEN / GG_ADMIN_KEY.
+- Kunci disimpan di sessionStorage hanya sampai tab/browser ditutup.
+- Login lama tetap autentikasi sisi klien. Untuk keamanan produksi, ganti dengan auth server-side
+  (Netlify Identity, Supabase Auth, atau password admin di backend) bila situs dipakai publik luas.
+
+ALUR PESERTA
+1. Peserta membuka /pemilihan.
+2. Pilih kandidat, masukkan NIA, klik Kirim suara.
+3. Muncul konfirmasi: suara hanya sekali dan tidak dapat diubah.
+4. Setelah dikirim, NIA hangus. Peserta yang mencoba lagi akan ditolak server.
+5. Perolehan suara publik dan admin diperbarui otomatis tiap 2 detik.
+
+PENGUJIAN SEBELUM HARI-H
+1. Buka panel admin, import 2–3 NIA uji.
+2. Buka /pemilihan di dua browser/perangkat berbeda.
+3. Kirim suara dari perangkat A, lihat perangkat B berubah dalam ±2 detik.
+4. Coba kirim ulang dengan NIA yang sama: harus muncul pesan NIA sudah hangus.
+5. Setelah semua NIA uji memilih: voting otomatis tertutup dan tombol export muncul.
+6. Unduh XLSX, buka di Excel/Google Sheets, pastikan 3 sheet terisi.
+7. Sebelum pemilihan sungguhan: kosongkan suara uji lewat panel admin (NIA aktif kembali),
+   lalu import daftar NIA final.
+
+CATATAN KEAMANAN & OPERASIONAL
+- Jangan pernah menaruh ADMIN_TOKEN di HTML/JS frontend atau repository.
+- Endpoint admin dilindungi dua lapis: login panel lama + GG_ADMIN_KEY di Netlify + ADMIN_TOKEN di Apps Script.
+- Validasi satu NIA satu suara dilakukan di server memakai LockService, bukan hanya localStorage.
+- Backup Google Sheet sebelum menekan "Kosongkan semua suara".
+- File build lama tetap dipakai (patch pada assets/index-D8RoPNus.js). Jika suatu saat Anda
+  punya source project asli, pindahkan perubahan ke source agar tidak perlu patch build lagi.
+- Script patch tersimpan di scripts/:
+  * scripts/build-backend.mjs  — membuat ulang GOOGLE_APPS_SCRIPT.gs
+  * scripts/patch-bundle.mjs   — memasang patch ke bundle build (aman dijalankan berulang)
+  Jalankan dengan: node scripts/build-backend.mjs lalu node scripts/patch-bundle.mjs.

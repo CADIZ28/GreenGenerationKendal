@@ -1,7 +1,7 @@
 {
-  "name": "Green Generation — Pengumuman Rekrutmen",
-  "short_name": "Green Generation",
-  "description": "Portal resmi pengumuman hasil seleksi Green Generation Talent 2026.",
+  "name": "Pemilihan Ketua Green Generation 2026",
+  "short_name": "Pemilihan GG",
+  "description": "Pemilihan Ketua Green Generation Kabupaten Kendal 2026 dengan hasil suara realtime.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FFFFFF",

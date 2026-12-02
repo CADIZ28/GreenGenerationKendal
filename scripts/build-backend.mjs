@@ -1,0 +1,295 @@
+// Membangun GOOGLE_APPS_SCRIPT.gs dengan mempertahankan daftar VOTERS/CANDIDATES
+// dari file yang sudah ada. Aman dijalankan berulang kali.
+import fs from "node:fs";
+import path from "node:path";
+
+const root = path.resolve(import.meta.dirname, "..");
+const target = path.join(root, "GOOGLE_APPS_SCRIPT.gs");
+const current = fs.readFileSync(target, "utf8");
+
+function extract(name) {
+  const start = current.indexOf(`const ${name} = [`);
+  const end = current.indexOf("\n];", start);
+  if (start < 0 || end < 0) throw new Error(`Blok ${name} tidak ditemukan.`);
+  return current.slice(start, end + 3);
+}
+
+const voters = extract("VOTERS");
+const candidates = extract("CANDIDATES");
+
+const output = `/** Green Generation voting backend v2. Deploy as Web App (Execute as Me, access Anyone). */
+${voters}
+${candidates}
+const VOTER_SHEET = 'Voters';
+const VOTE_SHEET = 'Votes';
+const SETTINGS_SHEET = 'Settings';
+const CANDIDATE_SHEET = 'Candidates';
+const FINAL_SHEET = 'FinalResults';
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+function props_() { return PropertiesService.getScriptProperties(); }
+function db_() {
+  const id = props_().getProperty('SPREADSHEET_ID');
+  if (!id) throw new Error('Jalankan setupGreenGeneration() terlebih dahulu.');
+  return SpreadsheetApp.openById(id);
+}
+function admin_(body) {
+  const expected = props_().getProperty('ADMIN_TOKEN');
+  if (!expected || body.token !== expected) throw new Error('Akses admin ditolak. Periksa GG_ADMIN_KEY di Netlify.');
+}
+function nia_(value) { return String(value ?? '').replace(/\\D/g, ''); }
+function header_(sheet, values) {
+  if (sheet.getLastRow() === 0) sheet.appendRow(values);
+}
+function setupGreenGeneration() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error('Buka Apps Script dari Google Sheet tujuan terlebih dahulu.');
+  const props = props_();
+  props.setProperty('SPREADSHEET_ID', ss.getId());
+  if (!props.getProperty('ADMIN_TOKEN')) props.setProperty('ADMIN_TOKEN', Utilities.getUuid() + Utilities.getUuid());
+
+  const voters = ss.getSheetByName(VOTER_SHEET) || ss.insertSheet(VOTER_SHEET);
+  header_(voters, ['nomor', 'nomorInduk', 'name']);
+  if (voters.getLastRow() === 1) VOTERS.forEach(v => voters.appendRow([v.nomor, v.nomorInduk, v.name]));
+
+  const votes = ss.getSheetByName(VOTE_SHEET) || ss.insertSheet(VOTE_SHEET);
+  header_(votes, ['createdAt', 'nomorInduk', 'voterName', 'candidateId', 'candidateName']);
+
+  const settings = ss.getSheetByName(SETTINGS_SHEET) || ss.insertSheet(SETTINGS_SHEET);
+  header_(settings, ['key', 'value']);
+  if (settings.getLastRow() === 1) {
+    settings.appendRow(['isOpen', 'TRUE']);
+    settings.appendRow(['title', 'Pemilihan Ketua Green Generation 2026']);
+  }
+
+  const cds = ss.getSheetByName(CANDIDATE_SHEET) || ss.insertSheet(CANDIDATE_SHEET);
+  header_(cds, ['id', 'number', 'name']);
+  if (cds.getLastRow() === 1) CANDIDATES.forEach(c => cds.appendRow([c.id, c.number, c.name]));
+
+  const final = ss.getSheetByName(FINAL_SHEET) || ss.insertSheet(FINAL_SHEET);
+  if (final.getLastRow() === 0) final.appendRow(['Dibuat saat semua pemilih selesai memilih.']);
+
+  return { spreadsheetId: ss.getId(), adminToken: props.getProperty('ADMIN_TOKEN') };
+}
+
+function settingsGet_(key, fallback) {
+  const sh = db_().getSheetByName(SETTINGS_SHEET);
+  if (!sh || sh.getLastRow() < 2) return fallback;
+  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues();
+  const row = rows.find(r => String(r[0]) === key);
+  return row ? String(row[1]) : fallback;
+}
+function settingsSet_(key, value) {
+  const sh = db_().getSheetByName(SETTINGS_SHEET) || db_().insertSheet(SETTINGS_SHEET);
+  header_(sh, ['key', 'value']);
+  const rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues() : [];
+  const index = rows.findIndex(r => String(r[0]) === key);
+  if (index < 0) sh.appendRow([key, String(value)]);
+  else sh.getRange(index + 2, 2).setValue(String(value));
+}
+function isOpen_() { return settingsGet_('isOpen', 'TRUE').toUpperCase() === 'TRUE'; }
+
+function readCandidates_() {
+  const sh = db_().getSheetByName(CANDIDATE_SHEET);
+  if (!sh || sh.getLastRow() < 2) return CANDIDATES.map(c => ({ ...c }));
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues()
+    .filter(r => String(r[0] || '').trim())
+    .map(r => ({ id: String(r[0]), number: String(r[1] || ''), name: String(r[2] || '') }));
+}
+function readRoster_() {
+  const sh = db_().getSheetByName(VOTER_SHEET);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues()
+    .filter(r => nia_(r[1]).length >= 3)
+    .map((r, i) => ({ nomor: Number(r[0]) || i + 1, nomorInduk: nia_(r[1]), name: String(r[2] || '') }));
+}
+function readVotes_() {
+  const sh = db_().getSheetByName(VOTE_SHEET);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 5).getValues()
+    .filter(r => nia_(r[1]).length >= 3)
+    .map(r => ({
+      createdAt: r[0] instanceof Date ? r[0].toISOString() : String(r[0]),
+      nomorInduk: nia_(r[1]),
+      voterName: String(r[2] || ''),
+      candidateId: String(r[3] || ''),
+      candidateName: String(r[4] || '')
+    }));
+}
+function writeFinal_(state) {
+  const sh = db_().getSheetByName(FINAL_SHEET) || db_().insertSheet(FINAL_SHEET);
+  if (sh.getLastRow() > 0) sh.clear();
+  const rows = [
+    ['HASIL AKHIR PEMILIHAN', settingsGet_('title', 'Pemilihan Ketua Green Generation 2026')],
+    ['Selesai pada', new Date()],
+    ['', '', ''],
+    ['Kandidat', 'Suara', 'Persentase'],
+    ...state.candidates.map(c => {
+      const count = state.totals.counts[c.id] || 0;
+      return [c.number + ' - ' + c.name, count, state.totals.total ? (count / state.totals.total) : 0];
+    }),
+    ['', '', ''],
+    ['Total suara', state.totals.total],
+    ['Pemilih terdaftar', state.roster.length],
+    ['Pemilih sudah memilih', state.totals.votedCount]
+  ];
+  sh.getRange(1, 1, rows.length, 3).setValues(rows);
+  sh.getRange(1, 1).setFontWeight('bold');
+  sh.getRange(4, 1, 1, 3).setFontWeight('bold');
+  sh.getRange(5, 3, state.candidates.length, 1).setNumberFormat('0.0%');
+}
+
+function readState_() {
+  const candidates = readCandidates_();
+  const votes = readVotes_();
+  const roster = readRoster_();
+  const used = new Set(votes.map(v => v.nomorInduk));
+  const counts = {};
+  candidates.forEach(c => counts[c.id] = 0);
+  votes.forEach(v => { if (Object.prototype.hasOwnProperty.call(counts, v.candidateId)) counts[v.candidateId] += 1; });
+  let updatedAt = null;
+  votes.forEach(v => { if (!updatedAt || v.createdAt > updatedAt) updatedAt = v.createdAt; });
+  const totals = {
+    counts,
+    total: votes.length,
+    updatedAt,
+    votersTotal: roster.length,
+    votedCount: used.size,
+    allVoted: roster.length > 0 && used.size >= roster.length
+  };
+  return {
+    state: {
+      isOpen: isOpen_(),
+      candidates,
+      roster: roster.map(v => ({ ...v, hasVoted: used.has(v.nomorInduk) }))
+    },
+    votes,
+    totals
+  };
+}
+function publicData_() {
+  const data = readState_();
+  return { state: { isOpen: data.state.isOpen, candidates: data.state.candidates }, totals: data.totals };
+}
+function doGet(e) {
+  try { return json_({ success: true, ...publicData_() }); }
+  catch (err) { return json_({ success: false, message: String(err.message || err) }); }
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    const action = String(body.action || 'submitVote');
+    const adminActions = ['adminState', 'setVoting', 'addVoters', 'removeVoter', 'setCandidates', 'setTitle', 'clearVotes'];
+    if (adminActions.indexOf(action) >= 0) admin_(body);
+
+    if (action === 'state') return json_({ success: true, ...publicData_() });
+    if (action === 'checkVote') {
+      const nia = nia_(body.nomorInduk);
+      return json_({ success: true, voted: readVotes_().some(v => v.nomorInduk === nia) });
+    }
+    if (action === 'adminState') {
+      const d = readState_();
+      return json_({ success: true, state: d.state, votes: d.votes, totals: d.totals });
+    }
+
+    lock.waitLock(20000);
+    const ss = db_();
+    const votes = ss.getSheetByName(VOTE_SHEET);
+    const voters = ss.getSheetByName(VOTER_SHEET);
+
+    if (action === 'submitVote') {
+      if (!isOpen_()) throw new Error('Voting sedang ditutup.');
+      const nia = nia_(body.nomorInduk);
+      const candidate = readCandidates_().find(c => c.id === String(body.candidateId || ''));
+      if (!candidate) throw new Error('Kandidat tidak valid.');
+      const roster = readRoster_();
+      const voter = roster.find(v => v.nomorInduk === nia);
+      if (!voter) throw new Error('Nomor induk tidak terdaftar. Hubungi admin.');
+      if (readVotes_().some(v => v.nomorInduk === nia)) throw new Error('NIA ini sudah hangus dan tidak dapat digunakan lagi.');
+      const now = new Date();
+      votes.appendRow([now, nia, voter.name, candidate.id, candidate.name]);
+      const fresh = readState_();
+      if (fresh.totals.allVoted && isOpen_()) {
+        settingsSet_('isOpen', 'FALSE');
+        writeFinal_(fresh);
+        fresh.state.isOpen = false;
+      }
+      return json_({ success: true, vote: { createdAt: now.toISOString() }, totals: fresh.totals, isOpen: fresh.state.isOpen, allVoted: fresh.totals.allVoted });
+    }
+
+    if (action === 'setVoting') {
+      settingsSet_('isOpen', body.isOpen ? 'TRUE' : 'FALSE');
+      return json_({ success: true, isOpen: isOpen_(), totals: readState_().totals });
+    }
+
+    if (action === 'setTitle') {
+      settingsSet_('title', String(body.title || '').slice(0, 160));
+      return json_({ success: true, title: settingsGet_('title', '') });
+    }
+
+    if (action === 'addVoters') {
+      const roster = readRoster_();
+      const seen = new Set(roster.map(v => v.nomorInduk));
+      let added = 0;
+      (Array.isArray(body.voters) ? body.voters : []).forEach(v => {
+        const nia = nia_(v.nomorInduk || v.nia || v.nomor_induk);
+        if (nia.length >= 3 && !seen.has(nia)) {
+          const max = voters.getLastRow() > 1 ? Math.max(...voters.getRange(2, 1, voters.getLastRow() - 1, 1).getValues().map(r => Number(r[0]) || 0)) : 0;
+          voters.appendRow([max + 1, nia, String(v.name || v.nama_lengkap || v.nama || '')]);
+          seen.add(nia);
+          added += 1;
+        }
+      });
+      return json_({ success: true, added, ...readState_() });
+    }
+
+    if (action === 'removeVoter') {
+      const nia = nia_(body.nomorInduk);
+      if (readVotes_().some(v => v.nomorInduk === nia)) throw new Error('NIA sudah terpakai. Kosongkan suara terlebih dahulu.');
+      const sh = voters;
+      const rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues() : [];
+      const index = rows.findIndex(r => nia_(r[1]) === nia);
+      if (index < 0) throw new Error('NIA tidak ditemukan dalam daftar pemilih.');
+      sh.deleteRow(index + 2);
+      return json_({ success: true, removed: true, ...readState_() });
+    }
+
+    if (action === 'setCandidates') {
+      const list = Array.isArray(body.candidates) ? body.candidates : [];
+      const sh = db_().getSheetByName(CANDIDATE_SHEET) || db_().insertSheet(CANDIDATE_SHEET);
+      header_(sh, ['id', 'number', 'name']);
+      const rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 3).getValues() : [];
+      list.forEach(c => {
+        const id = String(c.id || '').trim();
+        if (!id) return;
+        const values = [id, String(c.number || ''), String(c.name || '')];
+        const index = rows.findIndex(r => String(r[0]) === id);
+        if (index < 0) sh.appendRow(values);
+        else { sh.getRange(index + 2, 1, 1, 3).setValues([values]); rows[index] = values; }
+      });
+      return json_({ success: true, candidates: readCandidates_() });
+    }
+
+    if (action === 'clearVotes') {
+      if (votes.getLastRow() > 1) votes.deleteRows(2, votes.getLastRow() - 1);
+      const final = db_().getSheetByName(FINAL_SHEET);
+      if (final && final.getLastRow() > 0) final.clear();
+      settingsSet_('isOpen', 'TRUE');
+      return json_({ success: true, ...readState_() });
+    }
+
+    throw new Error('Aksi tidak dikenal.');
+  } catch (err) {
+    return json_({ success: false, message: String(err.message || err) });
+  } finally {
+    try { lock.releaseLock(); } catch (_) {}
+  }
+}
+`;
+
+fs.writeFileSync(target, output, "utf8");
+console.log("GOOGLE_APPS_SCRIPT.gs diperbarui.");
