@@ -4,6 +4,10 @@ FITUR YANG SUDAH DIPASANG
 - Halaman publik /pemilihan menampilkan perolehan suara realtime (polling 2 detik).
 - Satu NIA hanya bisa dipakai sekali. Setelah suara terkirim, NIA hangus di server.
 - Ada peringatan + konfirmasi sebelum kirim: suara hanya sekali dan TIDAK DAPAT DIUBAH.
+- Menu admin "Data Induk" (/admin/participants) berisi daftar NIA + nama resmi dari
+  Google Sheet, status belum memilih/hangus, pencarian, import CSV/JSON, hapus NIA
+  yang belum memilih, serta export CSV/XLSX data induk. Menu "Peserta" lama diganti
+  dengan halaman ini.
 - Panel admin /admin/election bisa:
   * buka/tutup voting,
   * melihat hasil realtime dan siapa yang sementara memimpin,

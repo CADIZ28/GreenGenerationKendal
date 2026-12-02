@@ -79,6 +79,15 @@
   color: var(--danger);
 }
 .button--tiny { padding: 0.35rem 0.65rem; font-size: 0.75rem; }
+/* Panel "Peserta terkini" lama memakai data rekrutmen demo; diganti halaman Data Induk. */
+.admin-page .recent-panel { display: none; }
+.data-induk-page .table-search > span {
+  flex: none;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
 @media (max-width: 720px) {
   .election-admin__voter { grid-template-columns: 1fr auto; }
   .election-admin__form-row { grid-template-columns: 1fr; }

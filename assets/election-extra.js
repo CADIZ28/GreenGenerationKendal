@@ -164,8 +164,9 @@
     return [summary, voteRows, voterRows];
   }
 
-  function buildXlsx(data) {
-    const sheets = buildSheets(data);
+  function buildXlsx(data, sheetNames, sheetsOverride) {
+    const sheets = sheetsOverride || buildSheets(data);
+    const names = sheetNames || ["Ringkasan", "Suara Masuk", "Daftar Pemilih"];
     const contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
       '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
@@ -184,7 +185,7 @@
 
     const workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
-      ["Ringkasan", "Suara Masuk", "Daftar Pemilih"].map(function (name, i) {
+      names.map(function (name, i) {
         return '<sheet name="' + esc(name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>';
       }).join("") +
       "</sheets></workbook>";
@@ -488,6 +489,199 @@
               }
             },
           }, "Kosongkan semua suara")),
+      ]),
+    ]);
+  };
+
+  window.GGAdminDataInduk = function GGAdminDataInduk() {
+    const React = window.GGReact;
+    const h = React.createElement;
+    const api = window.GGApi;
+
+    const [data, setData] = React.useState(null);
+    const [error, setError] = React.useState("");
+    const [notice, setNotice] = React.useState("");
+    const [busy, setBusy] = React.useState(false);
+    const [query, setQuery] = React.useState("");
+    const [raw, setRaw] = React.useState("");
+    const [parsed, setParsed] = React.useState(null);
+
+    const load = React.useCallback(async function () {
+      const result = await api("adminState");
+      const votes = result.votes || [];
+      const used = new Set(votes.map(function (v) { return v.nomorInduk; }));
+      const roster = (result.state.roster || []).map(function (v) {
+        return Object.assign({}, v, { used: !!(v.hasVoted || used.has(v.nomorInduk)) });
+      });
+      const next = {
+        roster: roster,
+        votes: votes,
+        isOpen: result.state.isOpen,
+        usedCount: roster.filter(function (v) { return v.used; }).length,
+      };
+      setData(next);
+      return next;
+    }, []);
+
+    React.useEffect(function () {
+      let alive = true;
+      (async function () {
+        try { await load(); } catch (err) { if (alive) setError(err.message || "Data induk gagal dimuat."); }
+      })();
+      const stop = window.GGState(function () { load().catch(function () {}); });
+      return function () { alive = false; stop(); };
+    }, [load]);
+
+    function message(err, fallback) { return err && err.message ? err.message : fallback; }
+
+    async function run(fn, success) {
+      setBusy(true);
+      setError("");
+      setNotice("");
+      try {
+        await fn();
+        await load();
+        setNotice(success);
+      } catch (err) {
+        setError(message(err, "Operasi gagal."));
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function parseInput(value) {
+      setRaw(value);
+      const result = window.GGParse(value);
+      setParsed(result);
+      return result;
+    }
+
+    async function onFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      setError("");
+      try { parseInput(await file.text()); } catch (err) { setError("File tidak dapat dibaca. Gunakan CSV atau JSON."); }
+      event.target.value = "";
+    }
+
+    function importVoters() {
+      const result = parsed || parseInput(raw);
+      if (!result.rows.length) { setError("Tidak ada NIA valid untuk ditambahkan."); return; }
+      run(async function () { await api("addVoters", { voters: result.rows }); }, result.rows.length + " NIA ditambahkan ke data induk.");
+      setRaw("");
+      setParsed(null);
+    }
+
+    function removeVoter(voter) {
+      if (voter.used) { setError("NIA sudah hangus karena sudah memilih dan tidak dapat dihapus."); return; }
+      if (!window.confirm("Hapus " + (voter.name || "pemilih") + " (" + voter.nomorInduk + ") dari data induk?")) return;
+      run(function () { return api("removeVoter", { nomorInduk: voter.nomorInduk }); }, "NIA dihapus dari data induk.");
+    }
+
+    function rosterRows() {
+      return [["Nomor", "NIA", "Nama pemilih", "Status NIA"]].concat(
+        data.roster.map(function (v) {
+          return [v.nomor, v.nomorInduk, v.name, v.used ? "HANGUS / sudah memilih" : "Belum memilih"];
+        }),
+      );
+    }
+
+    function exportCsv() {
+      const content = "\ufeff" + rosterRows().map(function (row) {
+        return row.map(csvCell).join(",");
+      }).join("\r\n");
+      download("data-induk.csv", content, "text/csv;charset=utf-8");
+    }
+
+    function exportXlsx() {
+      download("data-induk.xlsx", buildXlsx(null, ["Data Induk"], [rosterRows()]));
+    }
+
+    if (!data) {
+      return h("div", { className: "admin-page" },
+        h("p", { className: "admin-page__subtitle" }, "Memuat data induk pemilih..."),
+        error ? h("p", { className: "form-error", role: "alert" }, error) : null);
+    }
+
+    const needle = query.trim().toLowerCase();
+    const filtered = needle ? data.roster.filter(function (v) {
+      return (v.nomorInduk + " " + v.name).toLowerCase().indexOf(needle) >= 0;
+    }) : data.roster;
+
+    return h("div", { className: "admin-page election-admin-page data-induk-page" }, [
+      h("header", { className: "admin-page__header", key: "head" }, [
+        h("div", null, [
+          h("p", { className: "eyebrow" }, "Data induk pemilih"),
+          h("h1", null, ["Data ", h("em", null, "induk.")]),
+          h("p", { className: "admin-page__subtitle" }, "Daftar NIA dan nama pemilih resmi dari Google Sheet. NIA yang sudah memakai hak suara otomatis hangus dan tidak dapat dihapus."),
+        ]),
+        h("div", { className: "admin-page__actions" }, [
+          h("button", { type: "button", className: "button button--ghost", onClick: exportCsv }, "Export CSV"),
+          h("button", { type: "button", className: "button button--primary", onClick: exportXlsx }, "Export XLSX"),
+        ]),
+      ]),
+      error ? h("p", { className: "form-error", role: "alert", key: "error" }, error) : null,
+      notice ? h("p", { className: "election-admin__notice", role: "status", key: "notice" }, notice) : null,
+      h("section", { className: "election-admin__summary", key: "summary" }, [
+        h("div", null, [h("span", null, "Total NIA terdaftar"), h("strong", null, data.roster.length)]),
+        h("div", null, [h("span", null, "Belum memilih"), h("strong", null, data.roster.length - data.usedCount)]),
+        h("div", null, [h("span", null, "NIA hangus"), h("strong", null, data.usedCount)]),
+        h("div", null, [h("span", null, "Status voting"), h("strong", null, data.isOpen ? "Terbuka" : "Ditutup")]),
+      ]),
+      h("section", { className: "admin-panel", key: "import" }, [
+        h("header", { className: "admin-panel__head" }, h("div", null, [
+          h("p", { className: "eyebrow" }, "Tambah data induk"),
+          h("h2", null, "Import NIA & nama"),
+        ])),
+        h("p", { className: "admin-panel__copy" }, "Tempel CSV (nomor_induk,nama) atau JSON [{nia, nama_lengkap}], atau pilih file. NIA duplikat otomatis dilewati oleh backend."),
+        h("div", { className: "election-admin__import" }, [
+          h("label", { className: "file-drop", key: "drop" }, [
+            h("input", { type: "file", accept: ".csv,.json,text/csv,application/json", disabled: busy, onChange: onFile }),
+            h("strong", null, "Pilih CSV atau JSON data induk"),
+          ]),
+          h("textarea", {
+            className: "election-admin__textarea",
+            value: raw,
+            disabled: busy,
+            rows: 5,
+            placeholder: "nomor_induk,nama\n02080218261121412,Qaisyara Niswah Rahmani",
+            onChange: function (e) { parseInput(e.target.value); },
+          }),
+        ]),
+        parsed ? h("p", { className: "election-admin__parse" }, parsed.rows.length + " baris siap diimpor" + (parsed.errors.length ? " · " + parsed.errors.length + " baris perlu diperbaiki" : "")) : null,
+        parsed ? parsed.errors.slice(0, 3).map(function (err, i) { return h("p", { className: "form-error", key: "err" + i }, err); }) : null,
+        h("div", { className: "admin-panel__footer" },
+          h("button", { type: "button", className: "button button--primary", disabled: busy || !parsed || !parsed.rows.length, onClick: importVoters }, "Tambahkan ke data induk")),
+      ]),
+      h("section", { className: "admin-panel", key: "roster" }, [
+        h("header", { className: "admin-panel__head" }, h("div", null, [
+          h("p", { className: "eyebrow" }, "Diperbarui tiap 2 detik"),
+          h("h2", null, "Daftar pemilih"),
+        ])),
+        h("div", { className: "participants-toolbar" }, [
+          h("div", { className: "table-search" }, [
+            h("span", { "aria-hidden": "true" }, "Cari"),
+            h("input", { value: query, onChange: function (e) { setQuery(e.target.value); }, placeholder: "Cari nama atau NIA...", "aria-label": "Cari data induk" }),
+            query ? h("button", { type: "button", onClick: function () { setQuery(""); }, "aria-label": "Hapus pencarian" }, "×") : null,
+          ]),
+          h("span", { className: "participants-toolbar__count" }, filtered.length + " dari " + data.roster.length + " NIA"),
+        ]),
+        filtered.length ? h("div", { className: "election-admin__voter-list" }, filtered.map(function (v) {
+          return h("div", { className: "election-admin__voter", key: v.nomorInduk }, [
+            h("span", null, (v.nomor || "") + ". " + (v.name || "Tanpa nama")),
+            h("code", null, v.nomorInduk),
+            h("span", { className: v.used ? "nia-badge is-used" : "nia-badge" }, v.used ? "NIA hangus" : "Belum memilih"),
+            h("button", {
+              type: "button",
+              className: "button button--ghost button--tiny",
+              disabled: busy || v.used,
+              onClick: function () { removeVoter(v); },
+            }, "Hapus"),
+          ]);
+        })) : h("div", { className: "table-empty" }, [
+          h("h3", null, "Data induk tidak ditemukan."),
+          h("p", null, "Coba kata kunci lain atau import NIA baru di atas."),
+        ]),
       ]),
     ]);
   };

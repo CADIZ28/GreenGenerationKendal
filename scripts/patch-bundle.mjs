@@ -117,6 +117,34 @@ if (start >= 0 && end > start) {
   throw new Error("Komponen admin pemilihan tidak ditemukan.");
 }
 
+// Ganti halaman Peserta lama (data rekrutmen demo) dengan halaman Data Induk
+// pemilih yang membaca roster resmi dari Google Apps Script.
+const pesertaStart = "function ys({data:e,actions:t})";
+const pesertaEnd = "var bs=[";
+const dataIndukMarker = "function ys(){return window.GGAdminDataInduk({});}";
+const pesertaIndex = code.indexOf(pesertaStart);
+const pesertaEndIndex = code.indexOf(pesertaEnd, pesertaIndex);
+if (pesertaIndex >= 0 && pesertaEndIndex > pesertaIndex) {
+  code = code.slice(0, pesertaIndex) + dataIndukMarker + code.slice(pesertaEndIndex);
+  console.log("PATCH: halaman peserta menjadi data induk");
+} else if (code.includes(dataIndukMarker)) {
+  console.log("LEWATI (sudah terpatch): halaman peserta menjadi data induk");
+} else {
+  throw new Error("Komponen peserta lama tidak ditemukan.");
+}
+
+replaceOnce(
+  '{to:`/admin/participants`,label:`Peserta`,icon:Di}',
+  '{to:`/admin/participants`,label:`Data Induk`,icon:Di}',
+  "label menu data induk",
+);
+
+replaceOnce(
+  'e.to===`/admin/participants`&&(0,N.jsx)(`small`,{children:i.candidates.length})',
+  'e.to===`/admin/participants`&&null',
+  "hapus jumlah peserta demo di sidebar",
+);
+
 // Ekspos dependensi React ke script tambahan, lalu akhiri file.
 const bridge = [
   "",
