@@ -138,7 +138,15 @@ header {
  width:64px;
  height:64px;
  object-fit:contain;
- filter:drop-shadow(0 0 12px #00ff9144);
+ flex:0 0 64px;
+ border-radius:50%;
+ clip-path:circle(50%);
+ overflow:hidden;
+ padding:7px;
+ background:radial-gradient(circle at 35% 30%, #174d36, #061b11 75%);
+ border:1px solid #00ff9166;
+ box-shadow:0 0 0 5px #00ff9110, 0 0 20px #00ff9133;
+ filter:drop-shadow(0 0 8px #00ff9133);
 }
 
 .brand-name {
@@ -250,7 +258,15 @@ main {
  object-fit:contain;
  position:relative;
  z-index:2;
- filter:drop-shadow(0 0 20px #00ff9166);
+ /* Paksa logo PNG berbentuk lingkaran, meskipun file aslinya persegi */
+ border-radius:50%;
+ clip-path:circle(50%);
+ overflow:hidden;
+ background:radial-gradient(circle at 35% 30%, #174d36, #061b11 72%);
+ border:1px solid #00ff9166;
+ padding:12px;
+ box-shadow:0 0 0 7px #00ff9110, 0 0 28px #00ff9140;
+ filter:drop-shadow(0 0 15px #00ff9144);
  animation:float 4s ease-in-out infinite;
 }
 
@@ -546,7 +562,7 @@ footer strong { color:var(--green); }
 
 @media(max-width:700px) {
  header { padding:18px 5%; }
- .brand img { width:48px;height:48px; }
+ .brand img { width:48px;height:48px;flex-basis:48px;padding:5px; }
  .brand-name { font-size:12px; }
  .brand-name span { font-size:8px;letter-spacing:4px; }
  .system-status { font-size:8px;padding:9px 11px; }
