@@ -47,8 +47,13 @@ LANGKAH SETUP NETLIFY
    Functions directory: netlify/functions
    Script build hanya menyalin file frontend ke dist. Source backend, scripts,
    README, dan daftar NIA TIDAK ikut dipublikasikan ke web.
-   Jangan drag-and-drop folder root ke Netlify Drop; jika cara itu dipakai,
-   jalankan node scripts/build-netlify.mjs lalu upload isi folder dist saja.
+   Jangan pernah deploy folder root.
+   Deploy manual hanya folder dist juga TIDAK cukup karena Netlify Function
+   voting.mjs ada di netlify/functions. Untuk deploy tanpa GitHub, gunakan CLI:
+     npx netlify-cli login
+     node scripts/build-netlify.mjs
+     npx netlify-cli deploy --prod --dir=dist --functions=netlify/functions
+   Perintah itu mengunggah situs dari dist DAN function dari netlify/functions.
 4. Site configuration > Environment variables, tambahkan:
    GOOGLE_APPS_SCRIPT_URL = URL Web App /exec dari langkah backend
    GG_ADMIN_KEY           = nilai ADMIN_TOKEN dari Script Properties

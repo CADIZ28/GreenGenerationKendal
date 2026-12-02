@@ -1,3 +1,0 @@
-# Single-page app fallback. Static files and assets are served first, so this
-# rule only handles client-side routes such as /pemilihan and /panduan.
-/* /index.html 200
