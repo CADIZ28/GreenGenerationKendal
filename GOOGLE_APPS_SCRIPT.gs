@@ -245,6 +245,7 @@ function setupGreenGeneration() {
   if (settings.getLastRow() === 1) {
     settings.appendRow(['isOpen', 'TRUE']);
     settings.appendRow(['title', 'Pemilihan Ketua Green Generation 2026']);
+    settings.appendRow(['maintenance', 'FALSE']);
   }
 
   const cds = ss.getSheetByName(CANDIDATE_SHEET) || ss.insertSheet(CANDIDATE_SHEET);
@@ -273,6 +274,7 @@ function settingsSet_(key, value) {
   else sh.getRange(index + 2, 2).setValue(String(value));
 }
 function isOpen_() { return settingsGet_('isOpen', 'TRUE').toUpperCase() === 'TRUE'; }
+function isMaintenance_() { return settingsGet_('maintenance', 'FALSE').toUpperCase() === 'TRUE'; }
 
 function readCandidates_() {
   const sh = db_().getSheetByName(CANDIDATE_SHEET);
@@ -345,6 +347,7 @@ function readState_() {
   return {
     state: {
       isOpen: isOpen_(),
+      maintenance: isMaintenance_(),
       candidates,
       roster: roster.map(v => ({ ...v, hasVoted: used.has(v.nomorInduk) }))
     },
@@ -354,7 +357,11 @@ function readState_() {
 }
 function publicData_() {
   const data = readState_();
-  return { state: { isOpen: data.state.isOpen, candidates: data.state.candidates }, totals: data.totals };
+  return {
+    maintenance: data.state.maintenance,
+    state: { isOpen: data.state.isOpen, maintenance: data.state.maintenance, candidates: data.state.candidates },
+    totals: data.totals
+  };
 }
 function doGet(e) {
   try { return json_({ success: true, ...publicData_() }); }
@@ -366,7 +373,7 @@ function doPost(e) {
   try {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const action = String(body.action || 'submitVote');
-    const adminActions = ['adminState', 'setVoting', 'addVoters', 'removeVoter', 'setCandidates', 'setTitle', 'clearVotes'];
+    const adminActions = ['adminState', 'setVoting', 'addVoters', 'removeVoter', 'setCandidates', 'setTitle', 'setMaintenance', 'clearVotes'];
     if (adminActions.indexOf(action) >= 0) admin_(body);
 
     if (action === 'state') return json_({ success: true, ...publicData_() });
@@ -412,6 +419,11 @@ function doPost(e) {
     if (action === 'setTitle') {
       settingsSet_('title', String(body.title || '').slice(0, 160));
       return json_({ success: true, title: settingsGet_('title', '') });
+    }
+
+    if (action === 'setMaintenance') {
+      settingsSet_('maintenance', body.maintenance ? 'TRUE' : 'FALSE');
+      return json_({ success: true, maintenance: isMaintenance_() });
     }
 
     if (action === 'addVoters') {

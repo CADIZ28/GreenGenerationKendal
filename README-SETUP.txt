@@ -16,6 +16,9 @@ FITUR YANG SUDAH DIPASANG
   * mengosongkan seluruh suara (reset, NIA aktif kembali),
   * mengunduh XLSX dengan 3 sheet (Ringkasan, Suara Masuk, Daftar Pemilih)
     dan CSV berisi rincian satu baris per suara masuk.
+- Mode maintenance ON/OFF dari panel admin. Saat aktif, pengunjung diarahkan ke
+  /maintenance.html; tombol admin di pojok halaman maintenance dipakai untuk
+  menyalakan atau mematikan mode ini.
 - Saat SEMUA pemilih sudah memilih:
   * voting otomatis ditutup,
   * sheet FinalResults otomatis dibuat/diisi di Google Sheet,
@@ -89,6 +92,26 @@ LOGIN ADMIN
 - Kunci disimpan di sessionStorage hanya sampai tab/browser ditutup.
 - Login lama tetap autentikasi sisi klien. Untuk keamanan produksi, ganti dengan auth server-side
   (Netlify Identity, Supabase Auth, atau password admin di backend) bila situs dipakai publik luas.
+
+MODE MAINTENANCE (ON/OFF)
+- Buka panel admin /admin. Di header dashboard dan header halaman Pemilihan ada
+  tombol "Maintenance".
+- Tombol itu membuka halaman /maintenance.html.
+- Di pojok kanan atas halaman maintenance ada tombol "Admin". Klik, lalu masukkan
+  ADMIN_TOKEN / GG_ADMIN_KEY bila diminta. Gunakan tombol di panel itu untuk
+  mengaktifkan atau menonaktifkan maintenance.
+- Status maintenance disimpan di Google Sheet, sheet Settings, baris key = maintenance
+  (TRUE/FALSE). Jadi berlaku untuk semua pengunjung, bukan hanya browser admin.
+- Saat maintenance AKTIF, pengunjung di halaman utama dan /pemilihan otomatis
+  diarahkan ke /maintenance.html. Panel /admin tetap bisa dibuka.
+- Saat maintenance NONAKTIF, website tampil normal.
+- Jika backend tidak bisa dihubungi, situs tetap tampil normal (tidak terkunci).
+- PENTING: fitur ini butuh GOOGLE_APPS_SCRIPT.gs versi terbaru. Setelah file ini
+  diperbarui, salin ulang seluruh isi GOOGLE_APPS_SCRIPT.gs ke Apps Script, lalu
+  Deploy > Manage deployments > Edit > New version. Tanpa itu, tombol akan
+  menampilkan pesan "Aksi tidak dikenal".
+- Cache status maintenance di browser hanya 30 detik. Setelah toggle, pengunjung
+  lain melihat perubahan paling lambat sekitar 30 detik kemudian.
 
 ALUR PESERTA
 1. Peserta membuka /pemilihan.

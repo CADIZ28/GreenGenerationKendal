@@ -350,6 +350,11 @@
         h("div", { className: "admin-page__actions" }, [
           h("button", {
             type: "button",
+            className: "button button--ghost",
+            onClick: function () { window.location.href = "/maintenance.html"; },
+          }, "Maintenance"),
+          h("button", {
+            type: "button",
             className: "button " + (data.isOpen ? "button--ghost" : "button--primary"),
             disabled: busy,
             onClick: function () {

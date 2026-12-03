@@ -9,6 +9,8 @@ Situs pemilihan ketua Green Generation Kabupaten Kendal dengan hasil suara realt
 - Satu NIA hanya dapat digunakan sekali; suara tidak dapat diubah
 - Export hasil: CSV dan XLSX (3 sheet)
 - Panel admin: `/admin/election` dengan login lama + `ADMIN_TOKEN` backend
+- Mode maintenance ON/OFF dari panel admin; halaman `/maintenance.html` punya
+  tombol admin di pojok untuk menyalakan atau mematikan mode ini
 
 ## Deploy
 

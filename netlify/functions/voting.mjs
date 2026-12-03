@@ -10,6 +10,7 @@ const ADMIN_ACTIONS = new Set([
   "removeVoter",
   "setCandidates",
   "setTitle",
+  "setMaintenance",
   "clearVotes",
 ]);
 

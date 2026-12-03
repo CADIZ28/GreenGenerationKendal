@@ -145,6 +145,13 @@ replaceOnce(
   "hapus jumlah peserta demo di sidebar",
 );
 
+// Tambahkan tombol menuju halaman maintenance di header dashboard admin.
+replaceOnce(
+  '(0,N.jsxs)(`div`,{className:`admin-page__date`,children:[(0,N.jsx)(sr,{size:16,strokeWidth:1.5}),Ii(new Date)]})',
+  '(0,N.jsxs)(`div`,{className:`admin-page__actions`,children:[(0,N.jsxs)(`button`,{type:`button`,className:`button button--ghost`,onClick:()=>{window.location.href=`/maintenance.html`},children:[`Maintenance`]}),(0,N.jsxs)(`span`,{className:`admin-page__date`,children:[(0,N.jsx)(sr,{size:16,strokeWidth:1.5}),Ii(new Date)]})]})',
+  "tombol maintenance di dashboard admin",
+);
+
 // Ekspos dependensi React ke script tambahan, lalu akhiri file.
 const bridge = [
   "",

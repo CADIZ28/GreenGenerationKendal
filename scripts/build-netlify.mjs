@@ -8,6 +8,7 @@ const out = path.join(root, "dist");
 
 const files = [
   "index.html",
+  "maintenance.html",
   "favicon.svg",
   "logo.png",
   "manifest.webmanifest",
