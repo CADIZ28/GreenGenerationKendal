@@ -19,6 +19,8 @@ FITUR YANG SUDAH DIPASANG
 - Mode maintenance ON/OFF dari panel admin. Saat aktif, pengunjung diarahkan ke
   /maintenance.html; titik hijau admin di pojok halaman maintenance dipakai untuk
   menyalakan atau mematikan mode ini.
+- Panel admin Pemilihan punya bagian "Jadwal & countdown" untuk mengatur hitung
+  mundur selesai maintenance, voting dibuka, dan voting ditutup (tanggal + jam).
 - Saat SEMUA pemilih sudah memilih:
   * voting otomatis ditutup,
   * sheet FinalResults otomatis dibuat/diisi di Google Sheet,
@@ -113,6 +115,21 @@ MODE MAINTENANCE (ON/OFF)
   menampilkan pesan "Aksi tidak dikenal".
 - Cache status maintenance di browser hanya 30 detik. Setelah toggle, pengunjung
   lain melihat perubahan paling lambat sekitar 30 detik kemudian.
+
+COUNTDOWN / HITUNG MUNDUR
+- Buka /admin > menu Pemilihan. Gulir ke bagian "Jadwal & countdown".
+- Ada tiga jadwal (tanggal + jam, memakai waktu lokal perangkat admin):
+  1. Selesai maintenance: tampil sebagai hitung mundur di halaman maintenance.
+  2. Voting dibuka: tampil di halaman publik saat voting masih ditutup.
+  3. Voting ditutup: tampil di halaman publik saat voting sedang dibuka.
+- Kosongkan sebuah kolom untuk menyembunyikan hitung mundur terkait, lalu klik
+  "Simpan jadwal". Tombol "Kosongkan jadwal" menghapus ketiganya.
+- Countdown hanya informasi waktu. Untuk benar-benar membuka/menutup voting,
+  tetap gunakan tombol "Buka voting" / "Tutup voting".
+- Jadwal disimpan di Google Sheet, sheet Settings, baris key = maintenanceUntil,
+  votingOpenAt, dan votingCloseAt (format ISO UTC). Berlaku untuk semua pengunjung.
+- Butuh GOOGLE_APPS_SCRIPT.gs versi terbaru (aksi setCountdowns). Salin ulang file
+  ke Apps Script lalu Deploy versi baru seperti pada bagian maintenance.
 
 ALUR PESERTA
 1. Peserta membuka /pemilihan.

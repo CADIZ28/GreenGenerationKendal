@@ -16,6 +16,32 @@
     return '"' + String(value == null ? "" : value).replace(/"/g, '""') + '"';
   }
 
+  function pad2(value) {
+    return String(value < 10 ? "0" + value : value);
+  }
+
+  /* ISO dari backend -> nilai untuk input type="datetime-local" (waktu lokal). */
+  function toLocalInput(value) {
+    if (!value) return "";
+    const date = new Date(value);
+    if (isNaN(date.getTime())) return "";
+    return (
+      date.getFullYear() +
+      "-" + pad2(date.getMonth() + 1) +
+      "-" + pad2(date.getDate()) +
+      "T" + pad2(date.getHours()) +
+      ":" + pad2(date.getMinutes())
+    );
+  }
+
+  /* Nilai input datetime-local -> ISO UTC untuk disimpan di Google Sheet. */
+  function fromLocalInput(value) {
+    if (!value) return "";
+    const date = new Date(value);
+    if (isNaN(date.getTime())) return "";
+    return date.toISOString();
+  }
+
   function buildCsv(data) {
     const rows = [["Waktu (ISO)", "NIA", "Nama pemilih", "ID kandidat", "Kandidat"]];
     (data.votes || []).forEach(function (v) {
@@ -251,11 +277,16 @@
     const [raw, setRaw] = React.useState("");
     const [parsed, setParsed] = React.useState(null);
     const [draft, setDraft] = React.useState(null);
+    const [schedule, setSchedule] = React.useState(null);
 
     const load = React.useCallback(async function () {
       const result = await api("adminState");
       const next = {
         isOpen: result.state.isOpen,
+        maintenance: result.state.maintenance === true,
+        maintenanceUntil: result.state.maintenanceUntil || "",
+        votingOpenAt: result.state.votingOpenAt || "",
+        votingCloseAt: result.state.votingCloseAt || "",
         candidates: result.state.candidates || [],
         roster: result.state.roster || [],
         votes: result.votes || [],
@@ -263,6 +294,14 @@
       };
       setData(next);
       setDraft(function (old) { return old && old.length === next.candidates.length ? old : next.candidates.map(function (c) { return Object.assign({}, c); }); });
+      setSchedule(function (old) {
+        if (old) return old;
+        return {
+          maintenanceUntil: toLocalInput(next.maintenanceUntil),
+          votingOpenAt: toLocalInput(next.votingOpenAt),
+          votingCloseAt: toLocalInput(next.votingCloseAt),
+        };
+      });
       return next;
     }, []);
 
@@ -317,6 +356,28 @@
 
     function saveCandidates() {
       run(async function () { await api("setCandidates", { candidates: draft }); }, "Data kandidat diperbarui.");
+    }
+
+    function updateSchedule(field, value) {
+      setSchedule(function (old) { return Object.assign({}, old || {}, { [field]: value }); });
+    }
+
+    function saveSchedule() {
+      const values = schedule || {};
+      const payload = {
+        maintenanceUntil: fromLocalInput(values.maintenanceUntil),
+        votingOpenAt: fromLocalInput(values.votingOpenAt),
+        votingCloseAt: fromLocalInput(values.votingCloseAt),
+      };
+      run(async function () { await api("setCountdowns", payload); }, "Jadwal countdown disimpan.");
+    }
+
+    function clearSchedule() {
+      if (!window.confirm("Kosongkan semua jadwal countdown? Hitung mundur akan disembunyikan dari halaman publik.")) return;
+      setSchedule({ maintenanceUntil: "", votingOpenAt: "", votingCloseAt: "" });
+      run(async function () {
+        await api("setCountdowns", { maintenanceUntil: "", votingOpenAt: "", votingCloseAt: "" });
+      }, "Semua jadwal countdown dikosongkan.");
     }
 
     function exportCsv() {
@@ -476,6 +537,50 @@
             }, "Hapus"),
           ]);
         })),
+      ]),
+      h("section", { className: "admin-panel", key: "schedule" }, [
+        h("header", { className: "admin-panel__head" }, h("div", null, [
+          h("p", { className: "eyebrow" }, "Jadwal & countdown"),
+          h("h2", null, "Atur hitung mundur"),
+        ])),
+        h("p", { className: "admin-panel__copy" }, "Isi tanggal dan jam (waktu lokal perangkat ini). Kosongkan kolom untuk menyembunyikan hitung mundur terkait. Countdown maintenance tampil di halaman maintenance, sedangkan countdown voting tampil di halaman publik."),
+        h("div", { className: "election-schedule", key: "fields" }, [
+          h("label", { className: "election-schedule__field", key: "maint" }, [
+            h("span", null, "Selesai maintenance"),
+            h("input", {
+              type: "datetime-local",
+              value: (schedule && schedule.maintenanceUntil) || "",
+              disabled: busy,
+              onChange: function (e) { updateSchedule("maintenanceUntil", e.target.value); },
+            }),
+            h("small", null, "Tampil di halaman maintenance sebagai hitung mundur sampai situs kembali."),
+          ]),
+          h("label", { className: "election-schedule__field", key: "open" }, [
+            h("span", null, "Voting dibuka"),
+            h("input", {
+              type: "datetime-local",
+              value: (schedule && schedule.votingOpenAt) || "",
+              disabled: busy,
+              onChange: function (e) { updateSchedule("votingOpenAt", e.target.value); },
+            }),
+            h("small", null, "Tampil di halaman publik saat voting masih ditutup."),
+          ]),
+          h("label", { className: "election-schedule__field", key: "close" }, [
+            h("span", null, "Voting ditutup"),
+            h("input", {
+              type: "datetime-local",
+              value: (schedule && schedule.votingCloseAt) || "",
+              disabled: busy,
+              onChange: function (e) { updateSchedule("votingCloseAt", e.target.value); },
+            }),
+            h("small", null, "Tampil di halaman publik saat voting sedang dibuka."),
+          ]),
+        ]),
+        h("p", { className: "admin-panel__copy" }, "Countdown hanya informasi waktu. Untuk benar-benar membuka atau menutup voting, gunakan tombol \"Buka voting\" / \"Tutup voting\" di atas."),
+        h("div", { className: "admin-panel__footer" }, [
+          h("button", { type: "button", className: "button button--primary", disabled: busy, onClick: saveSchedule, key: "save" }, "Simpan jadwal"),
+          h("button", { type: "button", className: "button button--ghost", disabled: busy, onClick: clearSchedule, key: "clear" }, "Kosongkan jadwal"),
+        ]),
       ]),
       h("section", { className: "admin-panel", key: "danger" }, [
         h("header", { className: "admin-panel__head" }, h("div", null, [

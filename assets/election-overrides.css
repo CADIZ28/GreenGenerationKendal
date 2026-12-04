@@ -88,7 +88,114 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
+/* Pengaturan jadwal countdown di panel admin pemilihan. */
+.election-schedule {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+.election-schedule__field {
+  display: grid;
+  gap: 0.45rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--white);
+}
+.election-schedule__field > span {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.election-schedule__field input {
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.election-schedule__field input:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+.election-schedule__field small {
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+/* Kartu hitung mundur publik (voting dibuka / ditutup). */
+.gg-countdown {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 80;
+  width: min(22rem, calc(100vw - 2.5rem));
+  padding: 1rem 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  color: var(--ink);
+  box-shadow: 0 18px 50px rgba(3, 21, 13, 0.28);
+  backdrop-filter: blur(10px);
+}
+.gg-countdown[hidden] { display: none; }
+.gg-countdown__label {
+  margin: 0 0 0.65rem;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+.gg-countdown__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+.gg-countdown__unit {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.5rem 0.25rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--white);
+  text-align: center;
+}
+.gg-countdown__unit strong {
+  font-family: var(--font-display, inherit);
+  font-size: 1.35rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.gg-countdown__unit span {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.gg-countdown__note {
+  margin: 0.6rem 0 0;
+  font-size: 0.7rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.gg-countdown.is-ended { border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
+.gg-countdown.is-ended .gg-countdown__label { color: var(--danger); }
 @media (max-width: 720px) {
   .election-admin__voter { grid-template-columns: 1fr auto; }
   .election-admin__form-row { grid-template-columns: 1fr; }
+  .election-schedule { grid-template-columns: 1fr; }
+  .gg-countdown {
+    right: 0.75rem;
+    left: 0.75rem;
+    bottom: 0.75rem;
+    width: auto;
+  }
 }

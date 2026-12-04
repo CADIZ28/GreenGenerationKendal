@@ -20,10 +20,18 @@
     notice: document.getElementById("ggMaintNotice"),
     toggle: document.getElementById("ggMaintToggle"),
     close: document.getElementById("ggMaintClose"),
+    countdown: document.getElementById("ggCountdown"),
+    cdLabel: document.getElementById("ggCountdownLabel"),
+    cdNote: document.getElementById("ggCountdownNote"),
+    cdDays: document.getElementById("ggCdDays"),
+    cdHours: document.getElementById("ggCdHours"),
+    cdMinutes: document.getElementById("ggCdMinutes"),
+    cdSeconds: document.getElementById("ggCdSeconds"),
   };
 
   var current = null;
   var busy = false;
+  var countdown = { target: 0, timer: 0 };
 
   /* ---------- Util ---------- */
 
@@ -153,6 +161,87 @@
       "maint-modal__notice" + (isError ? " is-error" : "");
   }
 
+  /* ---------- Hitung mundur maintenance ---------- */
+
+  function pad2(value) {
+    return value < 10 ? "0" + value : String(value);
+  }
+
+  function formatTarget(milliseconds) {
+    try {
+      return new Intl.DateTimeFormat("id-ID", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZoneName: "short",
+      }).format(new Date(milliseconds));
+    } catch (err) {
+      return new Date(milliseconds).toLocaleString();
+    }
+  }
+
+  function stopCountdown() {
+    if (countdown.timer) {
+      window.clearInterval(countdown.timer);
+      countdown.timer = 0;
+    }
+  }
+
+  function paintCountdown() {
+    if (!els.countdown || !countdown.target) return;
+
+    var diff = countdown.target - Date.now();
+    var ended = diff <= 0;
+    if (ended) diff = 0;
+
+    var days = Math.floor(diff / 86400000);
+    var hours = Math.floor((diff % 86400000) / 3600000);
+    var minutes = Math.floor((diff % 3600000) / 60000);
+    var seconds = Math.floor((diff % 60000) / 1000);
+
+    if (els.cdDays) els.cdDays.textContent = pad2(days);
+    if (els.cdHours) els.cdHours.textContent = pad2(hours);
+    if (els.cdMinutes) els.cdMinutes.textContent = pad2(minutes);
+    if (els.cdSeconds) els.cdSeconds.textContent = pad2(seconds);
+
+    els.countdown.classList.toggle("is-ended", ended);
+
+    if (els.cdLabel) {
+      els.cdLabel.textContent = ended
+        ? "WAKTU MAINTENANCE BERAKHIR"
+        : "KAMI KEMBALI DALAM";
+    }
+
+    if (els.cdNote) {
+      els.cdNote.textContent = ended
+        ? "Muat ulang halaman. Jika situs masih maintenance, admin belum mematikan mode maintenance."
+        : "Perkiraan selesai: " + formatTarget(countdown.target);
+    }
+  }
+
+  function setCountdown(value, on) {
+    var target = value ? new Date(value).getTime() : 0;
+    if (isNaN(target)) target = 0;
+    countdown.target = target;
+
+    if (!els.countdown) return;
+
+    if (!target || !on) {
+      els.countdown.hidden = true;
+      stopCountdown();
+      return;
+    }
+
+    els.countdown.hidden = false;
+    paintCountdown();
+    if (!countdown.timer) {
+      countdown.timer = window.setInterval(paintCountdown, 1000);
+    }
+  }
+
   function render(on) {
     current = on;
 
@@ -181,6 +270,7 @@
     }
 
     writeCache(on);
+    setCountdown(countdown.target, on);
   }
 
   function load() {
@@ -188,7 +278,12 @@
       var on =
         data.maintenance === true ||
         (data.state && data.state.maintenance === true);
+      var until =
+        (data.state && data.state.maintenanceUntil) ||
+        data.maintenanceUntil ||
+        "";
       render(on);
+      setCountdown(until, on);
       return on;
     });
   }

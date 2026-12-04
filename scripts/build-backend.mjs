@@ -63,6 +63,9 @@ function setupGreenGeneration() {
     settings.appendRow(['isOpen', 'TRUE']);
     settings.appendRow(['title', 'Pemilihan Ketua Green Generation 2026']);
     settings.appendRow(['maintenance', 'FALSE']);
+    settings.appendRow(['maintenanceUntil', '']);
+    settings.appendRow(['votingOpenAt', '']);
+    settings.appendRow(['votingCloseAt', '']);
   }
 
   const cds = ss.getSheetByName(CANDIDATE_SHEET) || ss.insertSheet(CANDIDATE_SHEET);
@@ -87,11 +90,27 @@ function settingsSet_(key, value) {
   header_(sh, ['key', 'value']);
   const rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues() : [];
   const index = rows.findIndex(r => String(r[0]) === key);
-  if (index < 0) sh.appendRow([key, String(value)]);
-  else sh.getRange(index + 2, 2).setValue(String(value));
+  const textKeys = ['maintenanceUntil', 'votingOpenAt', 'votingCloseAt'];
+  const asText = textKeys.indexOf(key) >= 0;
+  if (index < 0) {
+    sh.appendRow([key, String(value)]);
+    const cell = sh.getRange(sh.getLastRow(), 2);
+    if (asText) cell.setNumberFormat('@');
+    cell.setValue(String(value));
+  } else {
+    const cell = sh.getRange(index + 2, 2);
+    if (asText) cell.setNumberFormat('@');
+    cell.setValue(String(value));
+  }
 }
 function isOpen_() { return settingsGet_('isOpen', 'TRUE').toUpperCase() === 'TRUE'; }
 function isMaintenance_() { return settingsGet_('maintenance', 'FALSE').toUpperCase() === 'TRUE'; }
+function isoOrEmpty_(value) {
+  if (!value) return '';
+  const d = new Date(value);
+  if (isNaN(d.getTime())) return '';
+  return d.toISOString();
+}
 
 function readCandidates_() {
   const sh = db_().getSheetByName(CANDIDATE_SHEET);
@@ -165,6 +184,9 @@ function readState_() {
     state: {
       isOpen: isOpen_(),
       maintenance: isMaintenance_(),
+      maintenanceUntil: settingsGet_('maintenanceUntil', ''),
+      votingOpenAt: settingsGet_('votingOpenAt', ''),
+      votingCloseAt: settingsGet_('votingCloseAt', ''),
       candidates,
       roster: roster.map(v => ({ ...v, hasVoted: used.has(v.nomorInduk) }))
     },
@@ -176,7 +198,14 @@ function publicData_() {
   const data = readState_();
   return {
     maintenance: data.state.maintenance,
-    state: { isOpen: data.state.isOpen, maintenance: data.state.maintenance, candidates: data.state.candidates },
+    state: {
+      isOpen: data.state.isOpen,
+      maintenance: data.state.maintenance,
+      maintenanceUntil: data.state.maintenanceUntil,
+      votingOpenAt: data.state.votingOpenAt,
+      votingCloseAt: data.state.votingCloseAt,
+      candidates: data.state.candidates
+    },
     totals: data.totals
   };
 }
@@ -190,7 +219,7 @@ function doPost(e) {
   try {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const action = String(body.action || 'submitVote');
-    const adminActions = ['adminState', 'setVoting', 'addVoters', 'removeVoter', 'setCandidates', 'setTitle', 'setMaintenance', 'clearVotes'];
+    const adminActions = ['adminState', 'setVoting', 'addVoters', 'removeVoter', 'setCandidates', 'setTitle', 'setMaintenance', 'setCountdowns', 'clearVotes'];
     if (adminActions.indexOf(action) >= 0) admin_(body);
 
     if (action === 'state') return json_({ success: true, ...publicData_() });
@@ -241,6 +270,20 @@ function doPost(e) {
     if (action === 'setMaintenance') {
       settingsSet_('maintenance', body.maintenance ? 'TRUE' : 'FALSE');
       return json_({ success: true, maintenance: isMaintenance_() });
+    }
+
+    if (action === 'setCountdowns') {
+      settingsSet_('maintenanceUntil', isoOrEmpty_(body.maintenanceUntil));
+      settingsSet_('votingOpenAt', isoOrEmpty_(body.votingOpenAt));
+      settingsSet_('votingCloseAt', isoOrEmpty_(body.votingCloseAt));
+      return json_({
+        success: true,
+        state: {
+          maintenanceUntil: settingsGet_('maintenanceUntil', ''),
+          votingOpenAt: settingsGet_('votingOpenAt', ''),
+          votingCloseAt: settingsGet_('votingCloseAt', '')
+        }
+      });
     }
 
     if (action === 'addVoters') {

@@ -11,6 +11,7 @@ const ADMIN_ACTIONS = new Set([
   "setCandidates",
   "setTitle",
   "setMaintenance",
+  "setCountdowns",
   "clearVotes",
 ]);
 

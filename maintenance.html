@@ -442,6 +442,75 @@ h1 .gradient {
  text-align:left;
 }
 
+/* COUNTDOWN */
+
+.countdown-card {
+ max-width:650px;
+ margin:0 auto 25px;
+ padding:18px 24px 20px;
+ border:1px solid #a3ff1255;
+ border-radius:18px;
+ background:linear-gradient(120deg,#a3ff120d,#00ff9108);
+ box-shadow:0 10px 50px #0005,inset 0 0 25px #a3ff1208;
+ backdrop-filter:blur(15px);
+}
+
+.countdown-card[hidden] { display:none; }
+
+.countdown-label {
+ margin-bottom:14px;
+ color:var(--green);
+ font-size:10px;
+ font-weight:700;
+ letter-spacing:3px;
+ text-transform:uppercase;
+}
+
+.countdown-grid {
+ display:grid;
+ grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:10px;
+}
+
+.countdown-unit {
+ padding:12px 6px 10px;
+ border:1px solid #00ff9133;
+ border-radius:12px;
+ background:#ffffff07;
+}
+
+.countdown-unit strong {
+ display:block;
+ font-family:'Space Grotesk',sans-serif;
+ font-size:clamp(22px,4vw,34px);
+ line-height:1;
+ font-variant-numeric:tabular-nums;
+ color:#f2fff7;
+}
+
+.countdown-unit span {
+ display:block;
+ margin-top:7px;
+ font-size:8px;
+ font-weight:700;
+ letter-spacing:2px;
+ text-transform:uppercase;
+ color:var(--muted);
+}
+
+.countdown-target {
+ margin-top:12px;
+ font-size:10px;
+ line-height:1.7;
+ color:#82a994;
+}
+
+.countdown-card.is-ended {
+ border-color:#ff6b6b66;
+}
+
+.countdown-card.is-ended .countdown-label { color:#ff9d9d; }
+
 /* BUTTONS */
 
 .buttons {
@@ -915,6 +984,26 @@ footer strong { color:var(--green); }
    </div>
   </div>
 
+  <div class="countdown-card" id="ggCountdown" hidden
+       aria-label="Hitung mundur selesai maintenance">
+   <p class="countdown-label" id="ggCountdownLabel">KAMI KEMBALI DALAM</p>
+   <div class="countdown-grid">
+    <div class="countdown-unit">
+     <strong id="ggCdDays">00</strong><span>Hari</span>
+    </div>
+    <div class="countdown-unit">
+     <strong id="ggCdHours">00</strong><span>Jam</span>
+    </div>
+    <div class="countdown-unit">
+     <strong id="ggCdMinutes">00</strong><span>Menit</span>
+    </div>
+    <div class="countdown-unit">
+     <strong id="ggCdSeconds">00</strong><span>Detik</span>
+    </div>
+   </div>
+   <p class="countdown-target" id="ggCountdownNote"></p>
+  </div>
+
   <div class="buttons">
    <a class="btn btn-primary" id="ggLive" href="/" hidden>
     <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -974,7 +1063,7 @@ footer strong { color:var(--green); }
  © 2026 <strong>GREEN GENERATION KENDAL</strong>
 </footer>
 
-<script src="/assets/maintenance.js?v=20261203-1"></script>
+<script src="/assets/maintenance.js?v=20261204-1"></script>
 
 </body>
 </html>
