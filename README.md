@@ -17,10 +17,13 @@ Situs pemilihan ketua Green Generation Kabupaten Kendal dengan hasil suara realt
 Workflow ada di `.github/workflows/deploy-pages.yml`:
 
 1. Buka repository GitHub > **Settings > Pages**.
-2. Pada **Build and deployment > Source**, pilih **GitHub Actions**.
-3. Buka **Settings > Secrets and variables > Actions**, lalu tambahkan
-   `GOOGLE_APPS_SCRIPT_URL` (boleh sebagai **Variable** atau **Secret**) berisi
-   URL Web App Apps Script yang berakhiran `/exec`.
+2. Pada **Build and deployment > Source**, pilih **GitHub Actions** (bukan
+   "Deploy from a branch"). Ini penting: mode branch ikut mempublikasikan
+   `GOOGLE_APPS_SCRIPT.gs` yang berisi nama dan NIA peserta.
+3. URL backend sudah terpasang sebagai default di `assets/gg-config.js`.
+   Jika ingin memakai URL Web App lain, isi repository variable/secret
+   `GOOGLE_APPS_SCRIPT_URL` di **Settings > Secrets and variables > Actions**;
+   nilai itu akan menimpa default saat build.
 4. Push ke branch `main` atau jalankan workflow **Deploy GitHub Pages** secara manual.
 5. Situs tersedia di `https://cadiz28.github.io/GreenGenerationKendal/`.
    Kode mendeteksi base path `/GreenGenerationKendal` secara otomatis, jadi
@@ -51,6 +54,10 @@ GitHub Pages untuk repository **private** membutuhkan paket GitHub Pro, Team,
 atau Enterprise. Repository ini sebaiknya tetap private karena
 `GOOGLE_APPS_SCRIPT.gs` memuat daftar nama dan NIA peserta. Yang dipublikasikan
 hanya isi `dist/` (frontend tanpa daftar peserta).
+
+Jika Pages masih memakai mode "Deploy from a branch", `_config.yml` mencegah
+file backend/data peserta ikut terbit. Tetap disarankan pindah ke sumber
+**GitHub Actions** agar hanya folder `dist/` yang dipublikasikan.
 
 ## Backend Apps Script
 

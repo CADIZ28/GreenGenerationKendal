@@ -6,7 +6,18 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
 const out = path.join(root, "dist");
-const endpoint = (process.env.GOOGLE_APPS_SCRIPT_URL || "").trim();
+
+// Nilai default diambil dari assets/gg-config.js yang sudah di-commit. Repository
+// variable GOOGLE_APPS_SCRIPT_URL (bila diisi) tetap menjadi prioritas.
+function readDefaultEndpoint() {
+  const file = path.join(root, "assets", "gg-config.js");
+  if (!fs.existsSync(file)) return "";
+  const content = fs.readFileSync(file, "utf8");
+  const match = content.match(/window\.GG_API_URL\s*=\s*["']([^"']*)["']/);
+  return match ? match[1].trim() : "";
+}
+
+const endpoint = (process.env.GOOGLE_APPS_SCRIPT_URL || readDefaultEndpoint()).trim();
 
 if (endpoint && !/^https:\/\//i.test(endpoint)) {
   throw new Error("GOOGLE_APPS_SCRIPT_URL harus berupa URL https:// (Web App /exec).");
@@ -14,8 +25,9 @@ if (endpoint && !/^https:\/\//i.test(endpoint)) {
 
 if (!endpoint) {
   const message =
-    "GOOGLE_APPS_SCRIPT_URL belum diisi. Set repository variable tersebut di " +
-    "GitHub > Settings > Secrets and variables > Actions > Variables.";
+    "GOOGLE_APPS_SCRIPT_URL belum diisi. Isi URL Web App /exec di " +
+    "assets/gg-config.js atau set repository variable di " +
+    "GitHub > Settings > Secrets and variables > Actions.";
   if (process.env.CI) throw new Error(message);
   console.warn("PERINGATAN: " + message);
   console.warn("Build lokal tetap dibuat, tetapi API voting belum bisa dihubungi.");

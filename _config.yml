@@ -1,0 +1,15 @@
+# GitHub Pages mode "Deploy from a branch" menjalankan Jekyll. Daftar exclude
+# ini mencegah file backend/data peserta ikut dipublikasikan ke github.io.
+# Cara yang lebih aman tetap: Settings > Pages > Source = GitHub Actions,
+# karena workflow hanya mengunggah isi folder dist/.
+exclude:
+  - GOOGLE_APPS_SCRIPT.gs
+  - index-live.html
+  - README.md
+  - README-SETUP.txt
+  - netlify.toml
+  - scripts
+  - netlify
+  - .github
+  - dist
+  - node_modules

@@ -5,7 +5,18 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
 const out = path.join(root, "dist");
-const endpoint = (process.env.GOOGLE_APPS_SCRIPT_URL || "").trim();
+
+// Pakai environment variable bila ada; jika tidak, pakai nilai default yang
+// sudah di-commit di assets/gg-config.js.
+function readDefaultEndpoint() {
+  const file = path.join(root, "assets", "gg-config.js");
+  if (!fs.existsSync(file)) return "";
+  const content = fs.readFileSync(file, "utf8");
+  const match = content.match(/window\.GG_API_URL\s*=\s*["']([^"']*)["']/);
+  return match ? match[1].trim() : "";
+}
+
+const endpoint = (process.env.GOOGLE_APPS_SCRIPT_URL || readDefaultEndpoint()).trim();
 
 if (!endpoint) {
   console.warn(

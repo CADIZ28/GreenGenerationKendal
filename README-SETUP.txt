@@ -52,12 +52,14 @@ LANGKAH DEPLOY GITHUB PAGES
 1. Upload folder ini ke repository GitHub. Jadikan repo PRIVATE karena
    GOOGLE_APPS_SCRIPT.gs memuat daftar nama dan NIA peserta.
 2. Buka Settings > Pages. Pada Build and deployment > Source, pilih
-   GitHub Actions.
-3. Buka Settings > Secrets and variables > Actions, lalu tambahkan
-   GOOGLE_APPS_SCRIPT_URL (sebagai Variable atau Secret) berisi URL Web App
-   /exec dari langkah backend. URL ini bukan rahasia. Token admin tetap hanya
-   disimpan di Script Properties Apps Script dan tidak pernah ditulis ke file
-   frontend.
+   GitHub Actions (JANGAN "Deploy from a branch", karena mode branch ikut
+   mempublikasikan GOOGLE_APPS_SCRIPT.gs berisi nama dan NIA peserta).
+3. URL backend sudah terpasang sebagai default di assets/gg-config.js. Bila
+   ingin memakai URL Web App lain, buka Settings > Secrets and variables >
+   Actions lalu tambahkan GOOGLE_APPS_SCRIPT_URL (sebagai Variable atau Secret)
+   berisi URL Web App /exec dari langkah backend. Nilai itu menimpa default.
+   URL ini bukan rahasia. Token admin tetap hanya disimpan di Script Properties
+   Apps Script dan tidak pernah ditulis ke file frontend.
 4. Push ke branch main, atau buka tab Actions > Deploy GitHub Pages > Run workflow.
    Workflow .github/workflows/deploy-pages.yml akan:
    - menjalankan node scripts/build-pages.mjs,
