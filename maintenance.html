@@ -576,30 +576,46 @@ footer strong { color:var(--green); }
  gap:12px;
 }
 
+/* Tombol admin disamarkan menjadi titik hijau kecil. */
 .admin-corner {
+ position:relative;
  display:inline-flex;
  align-items:center;
- gap:8px;
- padding:10px 16px;
- border-radius:50px;
- border:1px solid #a3ff1266;
- background:#a3ff120f;
- color:var(--green);
- font-family:'Inter',sans-serif;
- font-size:10px;
- font-weight:700;
- letter-spacing:1.5px;
+ justify-content:center;
+ width:40px;
+ height:40px;
+ padding:0;
+ border:0;
+ border-radius:50%;
+ background:transparent;
  cursor:pointer;
- transition:.3s;
+ -webkit-tap-highlight-color:transparent;
 }
 
-.admin-corner:hover {
- transform:translateY(-2px);
- box-shadow:0 8px 24px #00ff9133;
- background:#a3ff121a;
+.admin-corner::before {
+ content:"";
+ width:10px;
+ height:10px;
+ border-radius:50%;
+ background:var(--green);
+ box-shadow:0 0 8px #a3ff1299,0 0 20px #a3ff1244;
+ opacity:.55;
+ transition:transform .25s,opacity .25s,box-shadow .25s;
 }
 
-.admin-corner:active { transform:scale(.96); }
+.admin-corner:hover::before,
+.admin-corner:focus-visible::before {
+ transform:scale(1.4);
+ opacity:1;
+ box-shadow:0 0 12px #a3ff12cc,0 0 30px #a3ff1266;
+}
+
+.admin-corner:focus-visible {
+ outline:1px solid #a3ff1288;
+ outline-offset:2px;
+}
+
+.admin-corner:active::before { transform:scale(.9); }
 
 .system-status.is-off {
  border-color:#ffffff22;
@@ -746,7 +762,7 @@ footer strong { color:var(--green); }
  .brand-name span { font-size:8px;letter-spacing:4px; }
  .system-status { font-size:8px;padding:9px 11px; }
  .header-actions { gap:7px; }
- .admin-corner { padding:9px 12px;font-size:8px;letter-spacing:1px; }
+ .admin-corner { width:36px;height:36px; }
  .maint-modal__card { padding:24px; }
  main { padding-top:35px; }
  .planet { width:175px;height:175px; }
@@ -765,7 +781,7 @@ footer strong { color:var(--green); }
 @media(max-width:390px) {
  .brand-name { font-size:10px; }
  .system-status { display:none; }
- .admin-corner { padding:9px 11px; }
+ .admin-corner { width:34px;height:34px; }
  .pillar { padding:0 5px; }
  .pillar small { font-size:7px; }
 }
@@ -815,10 +831,8 @@ footer strong { color:var(--green); }
    <i></i><span>MEMUAT STATUS…</span>
   </div>
   <button class="admin-corner" id="ggAdminOpen" type="button"
-          aria-haspopup="dialog" aria-expanded="false">
-   <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1-1.55 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.55-1 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.55 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.12.37.43.66.8.78H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.22Z"/></svg>
-   ADMIN
-  </button>
+          aria-label="Buka panel admin" title="Panel admin"
+          aria-haspopup="dialog" aria-expanded="false"></button>
  </div>
 </header>
 

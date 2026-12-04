@@ -17,7 +17,7 @@ FITUR YANG SUDAH DIPASANG
   * mengunduh XLSX dengan 3 sheet (Ringkasan, Suara Masuk, Daftar Pemilih)
     dan CSV berisi rincian satu baris per suara masuk.
 - Mode maintenance ON/OFF dari panel admin. Saat aktif, pengunjung diarahkan ke
-  /maintenance.html; tombol admin di pojok halaman maintenance dipakai untuk
+  /maintenance.html; titik hijau admin di pojok halaman maintenance dipakai untuk
   menyalakan atau mematikan mode ini.
 - Saat SEMUA pemilih sudah memilih:
   * voting otomatis ditutup,
@@ -97,7 +97,8 @@ MODE MAINTENANCE (ON/OFF)
 - Buka panel admin /admin. Di header dashboard dan header halaman Pemilihan ada
   tombol "Maintenance".
 - Tombol itu membuka halaman /maintenance.html.
-- Di pojok kanan atas halaman maintenance ada tombol "Admin". Klik, lalu masukkan
+- Di pojok kanan atas halaman maintenance ada titik hijau kecil (tombol admin
+  tersembunyi). Klik titik itu, lalu masukkan
   ADMIN_TOKEN / GG_ADMIN_KEY bila diminta. Gunakan tombol di panel itu untuk
   mengaktifkan atau menonaktifkan maintenance.
 - Status maintenance disimpan di Google Sheet, sheet Settings, baris key = maintenance
