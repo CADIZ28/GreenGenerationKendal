@@ -3,9 +3,10 @@
 (function () {
   "use strict";
 
-  var API_URL = "/.netlify/functions/voting";
+  var API_URL = typeof window.GG_API_URL === "string" ? window.GG_API_URL : "";
   var CACHE_KEY = "gg_maintenance_cache_v1";
   var KEY_NAME = "GG_ADMIN_KEY";
+  var ADMIN_ACTIONS = { setMaintenance: true };
 
   var els = {
     particles: document.getElementById("particles"),
@@ -71,16 +72,23 @@
   }
 
   function api(action, payload) {
-    var body = Object.assign(
-      { action: action, adminKey: readKey() },
-      payload || {}
-    );
+    if (!API_URL) {
+      return Promise.reject(
+        new Error(
+          "Backend belum dikonfigurasi. Isi GOOGLE_APPS_SCRIPT_URL saat build GitHub Pages."
+        )
+      );
+    }
+
+    var body = Object.assign({ action: action }, payload || {});
+    if (ADMIN_ACTIONS[action]) body.token = readKey();
 
     return fetch(API_URL, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "text/plain;charset=utf-8" },
       body: JSON.stringify(body),
       cache: "no-store",
+      redirect: "follow",
       credentials: "omit",
     }).then(function (res) {
       return res
@@ -335,7 +343,7 @@
     var key = readKey();
     if (!key) {
       var input = window.prompt(
-        "Masukkan kunci admin backend (ADMIN_TOKEN / GG_ADMIN_KEY):"
+        "Masukkan kunci admin backend (ADMIN_TOKEN dari Script Properties Apps Script):"
       );
       if (!input) return;
       key = input.trim();
@@ -366,17 +374,20 @@
             false
           );
           window.setTimeout(function () {
-            window.location.href = "/";
+            window.location.href = (window.GG_BASE_PATH || "") + "/";
           }, 1400);
         }
       })
       .catch(function (err) {
         busy = false;
 
-        if (err.status === 403) {
+        if (
+          err.status === 403 ||
+          (err.message && err.message.indexOf("Akses admin ditolak") >= 0)
+        ) {
           clearKey();
           setNotice(
-            "Kunci admin ditolak. Periksa GG_ADMIN_KEY di Netlify dan ADMIN_TOKEN di Apps Script.",
+            "Kunci admin ditolak. Periksa ADMIN_TOKEN di Script Properties Apps Script.",
             true
           );
         } else if (err.message && err.message.indexOf("tidak dikenal") >= 0) {

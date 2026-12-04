@@ -3,6 +3,18 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
+<script>
+/* GitHub Pages bisa menyajikan situs di root domain atau di /nama-repo. */
+(function () {
+ var host = window.location.hostname || "";
+ var first = (window.location.pathname || "/").split("/")[1] || "";
+ var routes = ["admin", "pemilihan", "panduan", "maintenance.html", "assets", "gallery", "index.html", "404.html"];
+ var base = "";
+ if (/\.github\.io$/i.test(host) && first && routes.indexOf(first) === -1) base = "/" + first;
+ window.GG_BASE_PATH = base;
+ document.write('<base href="' + (base || "") + '/">');
+})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#03150d">
 
@@ -1005,7 +1017,7 @@ footer strong { color:var(--green); }
   </div>
 
   <div class="buttons">
-   <a class="btn btn-primary" id="ggLive" href="/" hidden>
+   <a class="btn btn-primary" id="ggLive" href="./" hidden>
     <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
     BUKA WEBSITE
    </a>
@@ -1053,7 +1065,7 @@ footer strong { color:var(--green); }
    </button>
   </div>
 
-  <a class="maint-modal__link" href="/admin">Buka panel admin →</a>
+  <a class="maint-modal__link" href="admin">Buka panel admin →</a>
  </div>
 </div>
 
@@ -1063,7 +1075,8 @@ footer strong { color:var(--green); }
  © 2026 <strong>GREEN GENERATION KENDAL</strong>
 </footer>
 
-<script src="/assets/maintenance.js?v=20261204-1"></script>
+<script src="assets/gg-config.js?v=20261204-3"></script>
+<script src="assets/maintenance.js?v=20261204-3"></script>
 
 </body>
 </html>

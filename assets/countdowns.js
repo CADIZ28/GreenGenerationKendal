@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  var API_URL = "/.netlify/functions/voting";
+  var API_URL = typeof window.GG_API_URL === "string" ? window.GG_API_URL : "";
   var REFRESH_MS = 30000;
 
   var box = null;
@@ -13,7 +13,11 @@
   var current = null;
 
   function isAdminPath() {
+    var base = window.GG_BASE_PATH || "";
     var path = window.location.pathname || "/";
+    if (base && (path === base || path.indexOf(base + "/") === 0)) {
+      path = path.slice(base.length) || "/";
+    }
     return path === "/admin" || path.indexOf("/admin/") === 0;
   }
 
@@ -186,11 +190,16 @@
   }
 
   function load() {
+    if (!API_URL) {
+      hide();
+      return;
+    }
     fetch(API_URL, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ action: "state" }),
       cache: "no-store",
+      redirect: "follow",
       credentials: "omit",
     })
       .then(function (res) {

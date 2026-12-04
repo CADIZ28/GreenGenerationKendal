@@ -412,7 +412,7 @@
           h("button", {
             type: "button",
             className: "button button--ghost",
-            onClick: function () { window.location.href = "/maintenance.html"; },
+            onClick: function () { window.location.href = (window.GG_BASE_PATH || "") + "/maintenance.html"; },
           }, "Maintenance"),
           h("button", {
             type: "button",

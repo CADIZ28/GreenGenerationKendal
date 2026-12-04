@@ -5,6 +5,14 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
 const out = path.join(root, "dist");
+const endpoint = (process.env.GOOGLE_APPS_SCRIPT_URL || "").trim();
+
+if (!endpoint) {
+  console.warn(
+    "PERINGATAN: GOOGLE_APPS_SCRIPT_URL belum diisi. API voting tidak akan " +
+      "bisa dihubungi dari hasil build Netlify ini."
+  );
+}
 
 const files = [
   "index.html",
@@ -34,4 +42,14 @@ for (const name of folders) {
   fs.cpSync(from, path.join(out, name), { recursive: true });
 }
 
+// Netlify juga memakai pemanggilan Apps Script langsung, sama seperti GitHub
+// Pages. Tulis ulang konfigurasi dari environment variable.
+const config = [
+  "/* Dibuat otomatis oleh scripts/build-netlify.mjs. */",
+  "window.GG_API_URL = " + JSON.stringify(endpoint) + ";",
+  "",
+].join("\n");
+fs.writeFileSync(path.join(out, "assets", "gg-config.js"), config, "utf8");
+
 console.log("Folder dist siap: hanya file frontend yang dipublikasikan.");
+console.log("API backend: " + (endpoint || "(belum diisi)"));

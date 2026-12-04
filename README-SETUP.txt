@@ -1,4 +1,4 @@
-GREEN GENERATION — PEMILIHAN REALTIME (NETLIFY + GOOGLE SHEETS)
+GREEN GENERATION — PEMILIHAN REALTIME (GITHUB PAGES + GOOGLE SHEETS)
 
 FITUR YANG SUDAH DIPASANG
 - Halaman publik /pemilihan menampilkan perolehan suara realtime (polling 2 detik).
@@ -28,9 +28,10 @@ FITUR YANG SUDAH DIPASANG
 - Semua data tetap tersimpan di Google Sheets: Voters, Votes, Candidates, Settings, FinalResults.
 
 CATATAN REALTIME
-Realtime di sini memakai polling 2 detik dari browser ke Netlify Function, lalu ke Google Apps Script.
-Ini pilihan paling stabil untuk Netlify Functions + Google Sheets tanpa server WebSocket tambahan.
-Artinya hasil muncul maksimal sekitar 2 detik setelah suara masuk, bukan push instan.
+Realtime di sini memakai polling 2 detik dari browser langsung ke Web App Google
+Apps Script. Ini pilihan paling stabil untuk GitHub Pages + Google Sheets tanpa
+server WebSocket tambahan. Artinya hasil muncul maksimal sekitar 2 detik setelah
+suara masuk, bukan push instan.
 
 LANGKAH SETUP BACKEND (WAJIB)
 1. Buat Google Sheet baru khusus pemilihan (jangan pakai sheet lain yang penting).
@@ -44,56 +45,81 @@ LANGKAH SETUP BACKEND (WAJIB)
 6. Deploy > New deployment > Web app.
    Execute as: Me. Who has access: Anyone. Deploy, lalu salin URL /exec.
 7. Setiap kali GOOGLE_APPS_SCRIPT.gs diubah: Deploy > Manage deployments > Edit > New version.
-   (New deployment juga boleh, tetapi URL /exec harus diperbarui di Netlify.)
+   (New deployment juga boleh, tetapi URL /exec harus diperbarui di repository
+   variable GOOGLE_APPS_SCRIPT_URL di GitHub.)
 
-LANGKAH SETUP NETLIFY
+LANGKAH DEPLOY GITHUB PAGES
 1. Upload folder ini ke repository GitHub. Jadikan repo PRIVATE karena
    GOOGLE_APPS_SCRIPT.gs memuat daftar nama dan NIA peserta.
-2. Di Netlify: Add new site > Import an existing project > pilih repo tersebut.
-3. netlify.toml sudah mengatur:
-   Build command: node scripts/build-netlify.mjs
-   Publish directory: dist
-   Functions directory: netlify/functions
-   Script build hanya menyalin file frontend ke dist. Source backend, scripts,
-   README, dan daftar NIA TIDAK ikut dipublikasikan ke web.
-   Jangan pernah deploy folder root.
-   Deploy manual hanya folder dist juga TIDAK cukup karena Netlify Function
-   voting.mjs ada di netlify/functions. Untuk deploy tanpa GitHub, gunakan CLI:
-     npx netlify-cli login
-     node scripts/build-netlify.mjs
-     npx netlify-cli deploy --prod --dir=dist --functions=netlify/functions
-   Perintah itu mengunggah situs dari dist DAN function dari netlify/functions.
-4. Site configuration > Environment variables, tambahkan:
-   GOOGLE_APPS_SCRIPT_URL = URL Web App /exec dari langkah backend
-   GG_ADMIN_KEY           = nilai ADMIN_TOKEN dari Script Properties
-   Pastikan sama persis. Keduanya hanya dibaca di Netlify Function, bukan di browser.
-5. Deploy ulang site setelah environment variable diisi.
-6. Endpoint /.netlify/functions/voting hanya menerima POST, jadi jangan diuji
-   dengan membuka URL itu langsung di browser. Gunakan panel admin setelah login.
+2. Buka Settings > Pages. Pada Build and deployment > Source, pilih
+   GitHub Actions.
+3. Buka Settings > Secrets and variables > Actions, lalu tambahkan
+   GOOGLE_APPS_SCRIPT_URL (sebagai Variable atau Secret) berisi URL Web App
+   /exec dari langkah backend. URL ini bukan rahasia. Token admin tetap hanya
+   disimpan di Script Properties Apps Script dan tidak pernah ditulis ke file
+   frontend.
+4. Push ke branch main, atau buka tab Actions > Deploy GitHub Pages > Run workflow.
+   Workflow .github/workflows/deploy-pages.yml akan:
+   - menjalankan node scripts/build-pages.mjs,
+   - menulis URL backend ke dist/assets/gg-config.js,
+   - menyalin index.html menjadi 404.html sebagai fallback rute SPA,
+   - menambahkan .nojekyll, lalu mengunggah folder dist/ ke GitHub Pages.
+5. Setelah selesai, situs tersedia di:
+   https://cadiz28.github.io/GreenGenerationKendal/
+   Ganti "cadiz28" bila username GitHub berbeda. Kode mendeteksi base path
+   /GreenGenerationKendal secara otomatis, jadi rute
+   /admin, /pemilihan, /panduan, dan /maintenance.html tetap berfungsi.
+6. Frontend memanggil Apps Script langsung. Pastikan deployment Web App
+   disetel "Execute as: Me" dan "Who has access: Anyone".
+   Request dikirim sebagai POST sederhana (Content-Type: text/plain) supaya
+   tidak memicu preflight CORS yang tidak didukung Apps Script. Apps Script
+   membalas lewat redirect ke script.googleusercontent.com yang mengizinkan
+   CORS, jadi respons JSON bisa dibaca browser.
 
-DOMAIN: https://greengenerationkendal.my.id
-Domain ini SUDAH mengarah ke Netlify dan tidak perlu diubah saat deploy baru:
-- Situs Netlify: greengenerationkendal.netlify.app
-- Apex greengenerationkendal.my.id: A 75.2.60.5 (Netlify)
-- www.greengenerationkendal.my.id: CNAME ke greengenerationkendal.netlify.app,
-  lalu diarahkan 301 ke apex.
-- Nameserver domain: Cloudflare (trevor/anastasia.ns.cloudflare.com).
-Setelah deploy, pastikan di Netlify > Domain management:
-- greengenerationkendal.my.id terdaftar sebagai primary domain,
-- HTTPS aktif,
-- www tetap redirect ke apex.
-Tidak ada perubahan kode yang diperlukan untuk domain. Jika situs Netlify dibuat
-ulang dari repo baru, tambahkan lagi domain di Domain management dan ikuti nilai
-DNS yang ditampilkan Netlify.
+CATATAN PAKET GITHUB
+GitHub Pages untuk repository PRIVATE membutuhkan paket GitHub Pro, Team,
+atau Enterprise. Jika akun masih gratis, pilih salah satu:
+- pindahkan daftar NIA dari GOOGLE_APPS_SCRIPT.gs ke Google Sheet saja, lalu
+  hapus file backend dari repo dan jadikan repo public, atau
+- gunakan repo public terpisah yang hanya berisi hasil build dist/, atau
+- upgrade paket GitHub.
+Jangan pernah commit ADMIN_TOKEN ke repository.
+
+DOMAIN: https://greengenerationkendal.my.id (OPSIONAL)
+Situs GitHub Pages juga bisa memakai domain sendiri:
+1. Buat file CNAME di root repo berisi satu baris:
+   greengenerationkendal.my.id
+2. Di DNS (domain memakai Cloudflare), arahkan:
+   - apex greengenerationkendal.my.id:
+     A 185.199.108.153, 185.199.109.153, 185.199.110.153, 185.199.111.153
+   - www: CNAME ke <username>.github.io
+   Saat verifikasi awal, gunakan mode DNS only (awan oranye dimatikan) atau
+   pastikan Cloudflare tidak menimpa record GitHub Pages.
+3. Di Settings > Pages > Custom domain, isi domain, klik Save, lalu aktifkan
+   Enforce HTTPS setelah sertifikat siap.
+4. Jangan mengaktifkan CNAME sebelum DNS siap jika masih ingin menguji alamat
+   github.io, karena GitHub Pages akan mengalihkan github.io ke domain kustom.
+Jika tidak memakai domain sendiri, jangan buat file CNAME; situs tetap berjalan
+di alamat github.io dengan base path /GreenGenerationKendal.
+
+CATATAN NETLIFY (LAMA)
+File netlify.toml, _headers, _redirects, netlify/functions/, dan
+scripts/build-netlify.mjs adalah sisa deployment Netlify. GitHub Pages tidak
+memakainya dan file tersebut boleh dihapus setelah migrasi selesai. Jika masih
+ingin memakai Netlify sebagai cadangan, isi environment variable
+GOOGLE_APPS_SCRIPT_URL di Netlify; scripts/build-netlify.mjs akan menulis
+konfigurasi yang sama ke dist/assets/gg-config.js.
 
 LOGIN ADMIN
 - Buka /admin.
 - Username: Fahrel
 - Password: CADIZAJA
-- Setelah login, browser akan meminta "kunci admin backend". Isi dengan ADMIN_TOKEN / GG_ADMIN_KEY.
+- Setelah login, browser akan meminta "kunci admin backend". Isi dengan ADMIN_TOKEN
+  dari Script Properties Apps Script.
 - Kunci disimpan di sessionStorage hanya sampai tab/browser ditutup.
-- Login lama tetap autentikasi sisi klien. Untuk keamanan produksi, ganti dengan auth server-side
-  (Netlify Identity, Supabase Auth, atau password admin di backend) bila situs dipakai publik luas.
+- Login lama tetap autentikasi sisi klien. Untuk keamanan produksi, ganti dengan
+  auth server-side (Supabase Auth atau password admin di backend) bila situs
+  dipakai publik luas.
 
 MODE MAINTENANCE (ON/OFF)
 - Buka panel admin /admin. Di header dashboard dan header halaman Pemilihan ada
@@ -101,7 +127,7 @@ MODE MAINTENANCE (ON/OFF)
 - Tombol itu membuka halaman /maintenance.html.
 - Di pojok kanan atas halaman maintenance ada titik hijau kecil (tombol admin
   tersembunyi). Klik titik itu, lalu masukkan
-  ADMIN_TOKEN / GG_ADMIN_KEY bila diminta. Gunakan tombol di panel itu untuk
+  ADMIN_TOKEN bila diminta. Gunakan tombol di panel itu untuk
   mengaktifkan atau menonaktifkan maintenance.
 - Status maintenance disimpan di Google Sheet, sheet Settings, baris key = maintenance
   (TRUE/FALSE). Jadi berlaku untuk semua pengunjung, bukan hanya browser admin.
@@ -150,7 +176,8 @@ PENGUJIAN SEBELUM HARI-H
 
 CATATAN KEAMANAN & OPERASIONAL
 - Jangan pernah menaruh ADMIN_TOKEN di HTML/JS frontend atau repository.
-- Endpoint admin dilindungi dua lapis: login panel lama + GG_ADMIN_KEY di Netlify + ADMIN_TOKEN di Apps Script.
+- Endpoint admin dilindungi dua lapis: login panel lama + ADMIN_TOKEN di Apps
+  Script. Token dikirim di body request dan hanya setelah admin memasukkannya.
 - Validasi satu NIA satu suara dilakukan di server memakai LockService, bukan hanya localStorage.
 - Backup Google Sheet sebelum menekan "Kosongkan semua suara".
 - File build lama tetap dipakai (patch pada assets/index-D8RoPNus.js). Jika suatu saat Anda

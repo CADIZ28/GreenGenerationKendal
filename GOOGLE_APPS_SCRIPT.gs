@@ -220,7 +220,7 @@ function db_() {
 }
 function admin_(body) {
   const expected = props_().getProperty('ADMIN_TOKEN');
-  if (!expected || body.token !== expected) throw new Error('Akses admin ditolak. Periksa GG_ADMIN_KEY di Netlify.');
+  if (!expected || body.token !== expected) throw new Error('Akses admin ditolak. Periksa ADMIN_TOKEN di Script Properties Apps Script.');
 }
 function nia_(value) { return String(value ?? '').replace(/\D/g, ''); }
 function header_(sheet, values) {

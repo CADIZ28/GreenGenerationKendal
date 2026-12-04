@@ -31,6 +31,65 @@ replaceOnce(
   "tambah aksi countdown ke daftar admin",
 );
 
+// --- Migrasi Netlify -> GitHub Pages -------------------------------------
+
+replaceOnce(
+  'const response = await fetch("/.netlify/functions/voting", {',
+  'const endpoint = (window.GG_API_URL || "").trim();\n  if (!endpoint) throw new Error("Backend belum dikonfigurasi: isi GOOGLE_APPS_SCRIPT_URL saat build GitHub Pages.");\n  const response = await fetch(endpoint, {',
+  "endpoint Apps Script langsung",
+);
+
+replaceOnce(
+  'headers: {"Content-Type":"application/json"},',
+  'headers: {"Content-Type":"text/plain;charset=utf-8"},\n    redirect: "follow",\n    credentials: "omit",',
+  "simple request tanpa preflight",
+);
+
+replaceOnce(
+  'body: JSON.stringify({action, ...payload, ...(adminActions.has(action) ? {adminKey} : {})})',
+  'body: JSON.stringify({action, ...payload, ...(adminActions.has(action) ? {token: adminKey} : {})})',
+  "token admin untuk Apps Script",
+);
+
+replaceOnce(
+  "Periksa deployment Netlify dan Apps Script.",
+  "Periksa URL Web App Apps Script (GOOGLE_APPS_SCRIPT_URL).",
+  "pesan error backend",
+);
+
+replaceOnce(
+  "Masukkan kunci admin backend dari Netlify (GG_ADMIN_KEY):",
+  "Masukkan kunci admin backend (ADMIN_TOKEN dari Apps Script):",
+  "prompt kunci admin lama",
+);
+
+replaceOnce(
+  "function Us(){return(0,N.jsxs)(On,{children:[",
+  'function Us(){return(0,N.jsxs)(On,{basename:window.GG_BASE_PATH||"/",children:[',
+  "basename router GitHub Pages",
+);
+
+replaceOnce(
+  "src:`/logo.png`",
+  'src:`${window.GG_BASE_PATH||""}/logo.png`',
+  "path logo relatif terhadap base",
+);
+
+const galleryMarker = '${window.GG_BASE_PATH||""}/gallery/';
+if (code.includes(galleryMarker)) {
+  console.log("LEWATI (sudah terpatch): path galeri relatif terhadap base");
+} else {
+  const galleryCount = code.split("/gallery/").length - 1;
+  code = code.split("/gallery/").join(galleryMarker);
+  console.log("PATCH: path galeri relatif terhadap base (" + galleryCount + "x)");
+}
+
+replaceOnce(
+  "window.location.href=`/maintenance.html`",
+  'window.location.href=(window.GG_BASE_PATH||"")+`/maintenance.html`',
+  "tombol maintenance mengikuti base path",
+);
+
 replaceOnce(
   'async function cs(){let e=await ggApi("adminState");return{totals:e.totals,roster:e.state.roster,isOpen:e.state.isOpen}}',
   'async function cs(){let e=await ggApi("adminState");return{totals:e.totals,roster:e.state.roster,candidates:e.state.candidates||[],votes:e.votes||[],isOpen:e.state.isOpen}}',
@@ -155,7 +214,7 @@ replaceOnce(
 // Tambahkan tombol menuju halaman maintenance di header dashboard admin.
 replaceOnce(
   '(0,N.jsxs)(`div`,{className:`admin-page__date`,children:[(0,N.jsx)(sr,{size:16,strokeWidth:1.5}),Ii(new Date)]})',
-  '(0,N.jsxs)(`div`,{className:`admin-page__actions`,children:[(0,N.jsxs)(`button`,{type:`button`,className:`button button--ghost`,onClick:()=>{window.location.href=`/maintenance.html`},children:[`Maintenance`]}),(0,N.jsxs)(`span`,{className:`admin-page__date`,children:[(0,N.jsx)(sr,{size:16,strokeWidth:1.5}),Ii(new Date)]})]})',
+  '(0,N.jsxs)(`div`,{className:`admin-page__actions`,children:[(0,N.jsxs)(`button`,{type:`button`,className:`button button--ghost`,onClick:()=>{window.location.href=(window.GG_BASE_PATH||``)+`/maintenance.html`},children:[`Maintenance`]}),(0,N.jsxs)(`span`,{className:`admin-page__date`,children:[(0,N.jsx)(sr,{size:16,strokeWidth:1.5}),Ii(new Date)]})]})',
   "tombol maintenance di dashboard admin",
 );
 

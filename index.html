@@ -2,6 +2,21 @@
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      /* GitHub Pages bisa menyajikan situs di root domain atau di /nama-repo.
+         Tentukan base path sebelum aset relatif di bawah dimuat. */
+      (function () {
+        var host = window.location.hostname || "";
+        var first = (window.location.pathname || "/").split("/")[1] || "";
+        var routes = ["admin", "pemilihan", "panduan", "maintenance.html", "assets", "gallery", "index.html", "404.html"];
+        var base = "";
+        if (/\.github\.io$/i.test(host) && first && routes.indexOf(first) === -1) {
+          base = "/" + first;
+        }
+        window.GG_BASE_PATH = base;
+        document.write('<base href="' + (base || "") + '/">');
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <meta name="theme-color" content="#0E4743" />
@@ -11,15 +26,15 @@
       content="Pemilihan Ketua Green Generation Kabupaten Kendal 2026. Pilih satu kandidat dengan NIA, pantau perolehan suara realtime, dan lihat hasil akhirnya."
     />
     <meta name="robots" content="index, follow" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="apple-touch-icon" href="/favicon.svg" />
-    <link rel="canonical" href="https://greengenerationkendal.my.id/" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="favicon.svg" />
+    <link id="ggCanonical" rel="canonical" href="https://greengenerationkendal.my.id/" />
 
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="id_ID" />
     <meta property="og:site_name" content="Green Generation" />
-    <meta property="og:url" content="https://greengenerationkendal.my.id/" />
+    <meta id="ggOgUrl" property="og:url" content="https://greengenerationkendal.my.id/" />
     <meta property="og:title" content="Pemilihan Ketua Green Generation 2026" />
     <meta
       property="og:description"
@@ -32,17 +47,30 @@
       content="Pilih satu kandidat dengan NIA. Hasil suara diperbarui realtime dan NIA hangus setelah digunakan."
     />
 
+    <script>
+      /* Samakan canonical/og:url dengan alamat tempat situs benar-benar
+         dijalankan (github.io, domain sendiri, atau localhost). */
+      (function () {
+        var url = window.location.origin + (window.GG_BASE_PATH || "") + "/";
+        var canonical = document.getElementById("ggCanonical");
+        var ogUrl = document.getElementById("ggOgUrl");
+        if (canonical) canonical.href = url;
+        if (ogUrl) ogUrl.setAttribute("content", url);
+      })();
+    </script>
+
     <style>
       /* Sembunyikan sebentar saat status maintenance sedang dicek. */
       html.gg-maint-checking body { visibility: hidden; }
     </style>
 
-    <script src="/assets/maintenance-gate.js?v=20261204-1"></script>
-    <script src="/assets/election-extra.js?v=20261204-1"></script>
-    <script src="/assets/countdowns.js?v=20261204-1"></script>
-    <script type="module" crossorigin src="/assets/index-D8RoPNus.js?v=20261204-2"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-6mLLdsx8.css" />
-    <link rel="stylesheet" href="/assets/election-overrides.css?v=20261204-1" />
+    <script src="assets/gg-config.js?v=20261204-3"></script>
+    <script src="assets/maintenance-gate.js?v=20261204-3"></script>
+    <script src="assets/election-extra.js?v=20261204-3"></script>
+    <script src="assets/countdowns.js?v=20261204-3"></script>
+    <script type="module" crossorigin src="assets/index-D8RoPNus.js?v=20261204-3"></script>
+    <link rel="stylesheet" crossorigin href="assets/index-6mLLdsx8.css" />
+    <link rel="stylesheet" href="assets/election-overrides.css?v=20261204-3" />
   </head>
   <body>
     <div id="root"></div>

@@ -4,10 +4,16 @@
 (function () {
   "use strict";
 
-  var API_URL = "/.netlify/functions/voting";
+  var API_URL = typeof window.GG_API_URL === "string" ? window.GG_API_URL : "";
   var CACHE_KEY = "gg_maintenance_cache_v1";
   var CACHE_TTL = 30000;
+  var base = window.GG_BASE_PATH || "";
   var path = window.location.pathname || "/";
+
+  // Samakan path saat situs GitHub Pages berada di subfolder /nama-repo.
+  if (base && (path === base || path.indexOf(base + "/") === 0)) {
+    path = path.slice(base.length) || "/";
+  }
 
   // /admin dan sub-rutenya selalu bisa dibuka.
   if (path === "/admin" || path.indexOf("/admin/") === 0) return;
@@ -23,7 +29,7 @@
 
   function toMaintenance() {
     settled = true;
-    window.location.replace("/maintenance.html");
+    window.location.replace(base + "/maintenance.html");
   }
 
   function readCache() {
@@ -59,9 +65,10 @@
   function check() {
     return fetch(API_URL, {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ action: "state" }),
       cache: "no-store",
+      redirect: "follow",
       credentials: "omit",
     })
       .then(function (res) {
@@ -74,6 +81,17 @@
           (data.state && data.state.maintenance === true);
         apply(on);
       });
+  }
+
+  if (!API_URL) {
+    // Belum ada GOOGLE_APPS_SCRIPT_URL: jangan mengunci pengunjung.
+    try {
+      window.localStorage.removeItem(CACHE_KEY);
+    } catch (err) {
+      /* abaikan */
+    }
+    reveal();
+    return;
   }
 
   var cached = readCache();
