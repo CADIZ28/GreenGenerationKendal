@@ -20,14 +20,14 @@ function replaceOnce(from, to, label) {
 
 replaceOnce(
   'const adminActions = new Set(["adminState","setVoting","addVoters","clearVotes"]);',
-  'const adminActions = new Set(["adminState","setVoting","addVoters","removeVoter","setCandidates","setTitle","setMaintenance","setCountdowns","clearVotes"]);',
+  'const adminActions = new Set(["adminState","setVoting","addVoters","removeVoter","setCandidates","setTitle","setMaintenance","setCountdowns","setDivisiPublic","clearVotes"]);',
   "daftar aksi admin",
 );
 
 // Bundle yang sudah terlanjur dipatch sebelumnya belum punya aksi countdown.
 replaceOnce(
   'const adminActions = new Set(["adminState","setVoting","addVoters","removeVoter","setCandidates","setTitle","clearVotes"]);',
-  'const adminActions = new Set(["adminState","setVoting","addVoters","removeVoter","setCandidates","setTitle","setMaintenance","setCountdowns","clearVotes"]);',
+  'const adminActions = new Set(["adminState","setVoting","addVoters","removeVoter","setCandidates","setTitle","setMaintenance","setCountdowns","setDivisiPublic","clearVotes"]);',
   "tambah aksi countdown ke daftar admin",
 );
 

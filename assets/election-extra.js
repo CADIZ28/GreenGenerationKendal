@@ -287,6 +287,7 @@
         maintenanceUntil: result.state.maintenanceUntil || "",
         votingOpenAt: result.state.votingOpenAt || "",
         votingCloseAt: result.state.votingCloseAt || "",
+        showDivisi: result.state.showDivisi === true,
         candidates: result.state.candidates || [],
         roster: result.state.roster || [],
         votes: result.votes || [],
@@ -737,6 +738,18 @@
         h("div", null, [h("span", null, "Belum memilih"), h("strong", null, data.roster.length - data.usedCount)]),
         h("div", null, [h("span", null, "NIA hangus"), h("strong", null, data.usedCount)]),
         h("div", null, [h("span", null, "Status voting"), h("strong", null, data.isOpen ? "Terbuka" : "Ditutup")]),
+        h("div", null, [h("span", null, "Divisi publik"), h("strong", null, data.showDivisi ? "Tampil" : "Tersembunyi")]),
+      ]),
+      h("section", { className: "admin-panel", key: "divisiPublic" }, [
+        h("header", { className: "admin-panel__head" }, h("div", null, [
+          h("p", { className: "eyebrow" }, "Portal publik"),
+          h("h2", null, "Tampilkan divisi pengurus"),
+        ])),
+        h("p", { className: "admin-panel__copy" }, "Saat diaktifkan, menu Divisi muncul di portal publik dan menampilkan nama + divisi pengurus. NIA tidak ditampilkan."),
+        h("div", { className: "election-admin__actions" }, [
+          h("button", { type: "button", className: "button " + (data.showDivisi ? "button--primary" : "button--ghost"), disabled: busy, onClick: function () { run(function(){ return api("setDivisiPublic", { show: !data.showDivisi }); }, data.showDivisi ? "Divisi disembunyikan dari portal publik." : "Divisi ditampilkan di portal publik."); } }, data.showDivisi ? "Sembunyikan Divisi" : "Perlihatkan Divisi"),
+          h("a", { className: "button button--ghost", href: (window.GG_BASE_PATH||"") + "/divisi", target: "_blank", rel: "noopener noreferrer" }, "Buka halaman Divisi"),
+        ]),
       ]),
       h("section", { className: "admin-panel", key: "import" }, [
         h("header", { className: "admin-panel__head" }, h("div", null, [

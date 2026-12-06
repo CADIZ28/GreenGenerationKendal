@@ -469,6 +469,11 @@ function doPost(e) {
       });
     }
 
+    if (action === 'setDivisiPublic') {
+      settingsSet_('showDivisi', body.show ? 'TRUE' : 'FALSE');
+      return json_({ success: true, state: { showDivisi: settingsGet_('showDivisi', 'FALSE') === 'TRUE' } });
+    }
+
     if (action === 'addVoters') {
       const roster = readRoster_();
       const seen = new Set(roster.map(v => v.nomorInduk));
