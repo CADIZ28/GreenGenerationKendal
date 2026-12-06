@@ -345,6 +345,97 @@ function writeFinal_(state) {
   sh.getRange(5, 3, state.candidates.length, 1).setNumberFormat('0.0%');
 }
 
+
+function defaultDivisi_() {
+  return {
+    title: "Pengurus Green Generation Kabupaten Kendal",
+    groups: [
+      { name: "Trimitra", members: [
+        { posisi: "Ketua Umum", nama: "Qaisyara Niswah Rahmani" },
+        { posisi: "Ketua I", nama: "Asna Khoirun Nisa" },
+        { posisi: "Ketua II", nama: "Keandra Fardhan Rafka S" }
+      ]},
+      { name: "Administrasi", members: [
+        { posisi: "Sekretaris", nama: "Naufal Ramadhani" },
+        { posisi: "Sekretaris", nama: "Selfina Zingga Ananta" },
+        { posisi: "Bendahara", nama: "Zian Nafisa" },
+        { posisi: "Bendahara", nama: "Queensea Paramitha Dewi" }
+      ]},
+      { name: "Divisi Manajemen", members: [
+        { posisi: "Project Manager Perencana", nama: "Roem Hanan Azzamiyuka" },
+        { posisi: "Project Manager Perencana", nama: "Ferry Aji Aprilian" },
+        { posisi: "Project Manager Perencana", nama: "Girsang Simon Rovaldo Y." },
+        { posisi: "Project Manager Perencana", nama: "Cinta Nur Adilah" },
+        { posisi: "Project Manager Pelaksana", nama: "Nafi Akhsanitaqwim" },
+        { posisi: "Project Manager Pelaksana", nama: "Hamasy Afilatsamar" },
+        { posisi: "Project Manager Pelaksana", nama: "Alisha Myori Sumirat" },
+        { posisi: "Project Manager Pelaksana", nama: "Alika Sekar Syauqina" },
+        { posisi: "Project Manager Pelaksana", nama: "Nurul Iliyana" }
+      ]},
+      { name: "Humas", members: [
+        { posisi: "Sub Bidang Sekolah", nama: "Muhamad Azzam Mahfud" },
+        { posisi: "Sub Bidang Sekolah", nama: "Bevta Moulidya Aviani" },
+        { posisi: "Sub Bidang Sekolah", nama: "Meycha Auliya" },
+        { posisi: "Sub Bidang Komunitas", nama: "Afsar Afifudin Ashraf" },
+        { posisi: "Sub Bidang Komunitas", nama: "Khansadita Mahirotul" },
+        { posisi: "Sub Bidang Komunitas", nama: "Zahra Nafiz Aulia Hasrudin" }
+      ]},
+      { name: "Koordinator", members: [
+        { posisi: "Koordinator Departemen", nama: "Difa Zahra Aulia" },
+        { posisi: "Koordinator Departemen", nama: "Putri Cahya Ristiani" },
+        { posisi: "Koordinator Departemen", nama: "Dendy Hasyim" },
+        { posisi: "Koordinator Wilayah", nama: "M. Akfi Pandunegoro El Zaed" },
+        { posisi: "Koordinator Wilayah", nama: "Umi Fadhillah Rahmadhani" },
+        { posisi: "Koordinator Wilayah", nama: "Nur Lailatul Azizah" }
+      ]},
+      { name: "Departemen", members: [
+        { posisi: "Departemen Edusosling", nama: "Diajeng Puspa Anggelita" },
+        { posisi: "Departemen Edusosling", nama: "Shifa Aprilia Nahyan" },
+        { posisi: "Departemen Edusosling", nama: "Arsyila Nurul Aisyah" },
+        { posisi: "Departemen Infokomedia", nama: "Fahrel Septianto" },
+        { posisi: "Departemen Infokomedia", nama: "Lukman Nur Hidayat" },
+        { posisi: "Departemen Infokomedia", nama: "Almira Fatmawaty Kurnianto" },
+        { posisi: "Departemen Ekocraft", nama: "M. Iqtada Dinalhaq" },
+        { posisi: "Departemen Ekocraft", nama: "Talita Azzila Nurul Fatma" },
+        { posisi: "Departemen Ekocraft", nama: "Taufan Tri Kurniawan" }
+      ]}
+    ]
+  };
+}
+
+function readDivisi_() {
+  const raw = settingsGet_('divisiData', '');
+  if (!raw) return defaultDivisi_();
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.groups)) return defaultDivisi_();
+    const groups = parsed.groups.map(g => ({
+      name: String(g && g.name || '').trim(),
+      members: Array.isArray(g && g.members) ? g.members.map(m => ({
+        posisi: String(m && (m.posisi || m.role || '') || '').trim(),
+        nama: String(m && (m.nama || m.name || '') || '').trim()
+      })).filter(m => m.nama) : []
+    })).filter(g => g.name);
+    return { title: String(parsed.title || 'Pengurus Green Generation Kabupaten Kendal').trim() || 'Pengurus Green Generation Kabupaten Kendal', groups: groups.length ? groups : defaultDivisi_().groups };
+  } catch (e) {
+    return defaultDivisi_();
+  }
+}
+
+function saveDivisi_(input) {
+  const title = String(input && input.title || 'Pengurus Green Generation Kabupaten Kendal').trim() || 'Pengurus Green Generation Kabupaten Kendal';
+  const groupsIn = Array.isArray(input && input.groups) ? input.groups : [];
+  const groups = groupsIn.map(g => ({
+    name: String(g && g.name || '').trim(),
+    members: Array.isArray(g && g.members) ? g.members.map(m => ({
+      posisi: String(m && (m.posisi || m.role || '') || '').trim(),
+      nama: String(m && (m.nama || m.name || '') || '').trim()
+    })).filter(m => m.nama) : []
+  })).filter(g => g.name);
+  const clean = { title, groups };
+  settingsSet_('divisiData', JSON.stringify(clean));
+  return clean;
+}
 function readState_() {
   const candidates = readCandidates_();
   const votes = readVotes_();
@@ -370,6 +461,8 @@ function readState_() {
       maintenanceUntil: settingsGet_('maintenanceUntil', ''),
       votingOpenAt: settingsGet_('votingOpenAt', ''),
       votingCloseAt: settingsGet_('votingCloseAt', ''),
+      showDivisi: settingsGet_('showDivisi', 'FALSE') === 'TRUE',
+      divisi: readDivisi_(),
       candidates,
       roster: roster.map(v => ({ ...v, hasVoted: used.has(v.nomorInduk) }))
     },
@@ -402,7 +495,7 @@ function doPost(e) {
   try {
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const action = String(body.action || 'submitVote');
-    const adminActions = ['adminState', 'setVoting', 'addVoters', 'removeVoter', 'setCandidates', 'setTitle', 'setMaintenance', 'setCountdowns', 'clearVotes'];
+    const adminActions = ['adminState', 'setVoting', 'addVoters', 'removeVoter', 'setCandidates', 'setTitle', 'setMaintenance', 'setCountdowns', 'setDivisiPublic', 'setDivisiData', 'clearVotes'];
     if (adminActions.indexOf(action) >= 0) admin_(body);
 
     if (action === 'state') return json_({ success: true, ...publicData_() });
@@ -469,10 +562,7 @@ function doPost(e) {
       });
     }
 
-    if (action === 'setDivisiPublic') {
-      settingsSet_('showDivisi', body.show ? 'TRUE' : 'FALSE');
-      return json_({ success: true, state: { showDivisi: settingsGet_('showDivisi', 'FALSE') === 'TRUE' } });
-    }
+    const adminActions = ['adminState', 'setVoting', 'addVoters', 'removeVoter', 'setCandidates', 'setTitle', 'setMaintenance', 'setCountdowns', 'setDivisiPublic', 'setDivisiData', 'clearVotes'];
 
     if (action === 'addVoters') {
       const roster = readRoster_();

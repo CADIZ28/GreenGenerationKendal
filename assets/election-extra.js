@@ -265,6 +265,165 @@
     download: download,
   };
 
+  window.GGAdminDivisi = function GGAdminDivisi() {
+    const React = window.GGReact;
+    const h = React.createElement;
+    const api = window.GGApi;
+
+    const empty = { title: "Pengurus Green Generation Kabupaten Kendal", groups: [] };
+    const [data, setData] = React.useState(null);
+    const [draft, setDraft] = React.useState(empty);
+    const [showPublic, setShowPublic] = React.useState(!!window.GG_SHOW_DIVISI);
+    const [busy, setBusy] = React.useState(false);
+    const [notice, setNotice] = React.useState("");
+    const [error, setError] = React.useState("");
+
+    function normalizeDivisi(d) {
+      const src = d && typeof d === 'object' ? d : {};
+      const groups = Array.isArray(src.groups) ? src.groups.map(function (g) {
+        return {
+          name: String(g && g.name || ''),
+          members: Array.isArray(g && g.members) ? g.members.map(function (m) {
+            return { posisi: String(m && (m.posisi || m.role) || ''), nama: String(m && (m.nama || m.name) || '') };
+          }) : []
+        };
+      }) : [];
+      return { title: String(src.title || 'Pengurus Green Generation Kabupaten Kendal'), groups: groups };
+    }
+
+    const load = React.useCallback(async function () {
+      const res = await api('adminState');
+      const divisi = normalizeDivisi((res.state && res.state.divisi) || (window.GG_DIVISI) || empty);
+      const show = !!(res.state && res.state.showDivisi);
+      setData(res);
+      setDraft(divisi);
+      setShowPublic(show);
+      window.GG_SHOW_DIVISI = show;
+      window.GG_DIVISI = divisi;
+      window.dispatchEvent(new CustomEvent('gg:divisi', { detail: { show } }));
+      window.dispatchEvent(new CustomEvent('gg:divisi-data', { detail: { divisi } }));
+      return divisi;
+    }, []);
+
+    React.useEffect(function () {
+      let alive = true;
+      (async function () {
+        try { await load(); }
+        catch (e) { if (alive) setError(e.message || 'Gagal memuat divisi.'); }
+      })();
+      return function () { alive = false; };
+    }, [load]);
+
+    function setTitle(v) { setDraft(function (d) { return Object.assign({}, d, { title: v }); }); }
+    function setGroupName(i, v) { setDraft(function (d) { const groups = d.groups.slice(); groups[i] = Object.assign({}, groups[i], { name: v }); return Object.assign({}, d, { groups }); }); }
+    function addGroup() { setDraft(function (d) { return Object.assign({}, d, { groups: d.groups.concat([{ name: 'Divisi Baru', members: [{ posisi: '', nama: '' }] }]) }); }); }
+    function removeGroup(i) { if (!confirm('Hapus divisi ini?')) return; setDraft(function (d) { return Object.assign({}, d, { groups: d.groups.filter(function (_, idx) { return idx !== i; }) }); }); }
+    function moveGroup(i, dir) { setDraft(function (d) { const j = i + dir; if (j < 0 || j >= d.groups.length) return d; const groups = d.groups.slice(); const t = groups[i]; groups[i] = groups[j]; groups[j] = t; return Object.assign({}, d, { groups }); }); }
+    function addMember(gi) { setDraft(function (d) { const groups = d.groups.slice(); const g = Object.assign({}, groups[gi]); g.members = (g.members || []).concat([{ posisi: '', nama: '' }]); groups[gi] = g; return Object.assign({}, d, { groups }); }); }
+    function removeMember(gi, mi) { setDraft(function (d) { const groups = d.groups.slice(); const g = Object.assign({}, groups[gi]); g.members = (g.members || []).filter(function (_, idx) { return idx !== mi; }); groups[gi] = g; return Object.assign({}, d, { groups }); }); }
+    function setMember(gi, mi, key, val) { setDraft(function (d) { const groups = d.groups.slice(); const g = Object.assign({}, groups[gi]); const members = (g.members || []).slice(); members[mi] = Object.assign({}, members[mi]); members[mi][key] = val; g.members = members; groups[gi] = g; return Object.assign({}, d, { groups }); }); }
+
+    async function run(fn, okMsg) {
+      setBusy(true); setError(''); setNotice('');
+      try { await fn(); await load(); if (okMsg) setNotice(okMsg); }
+      catch (e) { setError(e.message || 'Terjadi kesalahan.'); }
+      finally { setBusy(false); }
+    }
+
+    function save() {
+      const clean = {
+        title: String(draft.title || '').trim() || 'Pengurus Green Generation Kabupaten Kendal',
+        groups: (draft.groups || []).map(function (g) {
+          return {
+            name: String(g.name || '').trim(),
+            members: (g.members || []).map(function (m) { return { posisi: String(m.posisi || '').trim(), nama: String(m.nama || '').trim() }; }).filter(function (m) { return m.nama; })
+          };
+        }).filter(function (g) { return g.name; })
+      };
+      return run(function () { return api('setDivisiData', { divisi: clean }); }, 'Data divisi disimpan.');
+    }
+
+    function togglePublic() {
+      return run(function () { return api('setDivisiPublic', { show: !showPublic }); }, !showPublic ? 'Divisi ditampilkan di portal publik.' : 'Divisi disembunyikan dari portal publik.');
+    }
+
+    if (!data) {
+      return h('div', { className: 'admin-page' }, [
+        h('header', { className: 'admin-page__header' }, h('div', null, [h('p', { className: 'eyebrow' }, 'Struktur organisasi'), h('h1', null, 'Divisi ', h('em', null, 'pengurus.'))])),
+        h('p', { className: 'admin-page__subtitle' }, error || 'Memuat data divisi...'),
+      ]);
+    }
+
+    return h('div', { className: 'admin-page' }, [
+      h('header', { className: 'admin-page__header' }, [
+        h('div', null, [
+          h('p', { className: 'eyebrow' }, 'Struktur organisasi'),
+          h('h1', null, 'Divisi ', h('em', null, 'pengurus.')),
+          h('p', { className: 'admin-page__subtitle' }, 'Atur nama & divisi pengurus (sesuai PDF). Data ini yang tampil di portal publik saat diaktifkan. NIA tidak ditampilkan.'),
+        ]),
+        h('div', { className: 'admin-page__actions' }, [
+          h('button', { type: 'button', className: 'button ' + (showPublic ? 'button--primary' : 'button--ghost'), disabled: busy, onClick: togglePublic }, showPublic ? 'Sembunyikan dari Publik' : 'Perlihatkan di Publik'),
+          h('a', { className: 'button button--ghost', href: (window.GG_BASE_PATH || '') + '/divisi', target: '_blank', rel: 'noopener noreferrer' }, 'Buka halaman publik'),
+          h('button', { type: 'button', className: 'button button--primary', disabled: busy, onClick: save }, busy ? 'Menyimpan...' : 'Simpan Perubahan'),
+        ]),
+      ]),
+
+      notice ? h('p', { className: 'form-feedback is-success', style: { marginBottom: 12 } }, notice) : null,
+      error ? h('p', { className: 'form-feedback is-error', style: { marginBottom: 12 } }, error) : null,
+
+      h('section', { className: 'admin-panel', style: { marginBottom: 18 } }, [
+        h('header', { className: 'admin-panel__head' }, h('div', null, [h('p', { className: 'eyebrow' }, 'Portal publik'), h('h2', null, 'Status tampilan')])),
+        h('div', { className: 'election-admin__summary' }, [
+          h('div', null, [h('span', null, 'Divisi publik'), h('strong', null, showPublic ? 'Tampil' : 'Tersembunyi')]),
+          h('div', null, [h('span', null, 'Jumlah divisi'), h('strong', null, String((draft.groups || []).length))]),
+          h('div', null, [h('span', null, 'Jumlah pengurus'), h('strong', null, String((draft.groups || []).reduce(function (n, g) { return n + ((g.members || []).length); }, 0)))]),
+        ]),
+        h('p', { className: 'admin-panel__copy', style: { marginTop: 10 } }, 'Klik "Perlihatkan di Publik" agar menu Divisi muncul di portal publik. Klik "Sembunyikan" untuk menyembunyikannya lagi.'),
+      ]),
+
+      h('section', { className: 'admin-panel', style: { marginBottom: 18 } }, [
+        h('header', { className: 'admin-panel__head' }, h('div', null, [h('p', { className: 'eyebrow' }, 'Judul halaman'), h('h2', null, 'Judul')])),
+        h('label', { className: 'field' }, [h('span', null, 'Judul'), h('input', { value: draft.title, onInput: function (e) { setTitle(e.target.value); }, placeholder: 'Pengurus Green Generation Kabupaten Kendal' })]),
+      ]),
+
+      (draft.groups || []).map(function (group, gi) {
+        return h('section', { className: 'admin-panel', key: 'g-' + gi, style: { marginBottom: 16 } }, [
+          h('header', { className: 'admin-panel__head', style: { alignItems: 'flex-start', gap: 12 } }, [
+            h('div', { style: { flex: 1 } }, [
+              h('p', { className: 'eyebrow' }, 'Divisi ' + (gi + 1)),
+              h('label', { className: 'field', style: { marginTop: 6 } }, [
+                h('span', null, 'Nama divisi / kelompok'),
+                h('input', { value: group.name, onInput: function (e) { setGroupName(gi, e.target.value); }, placeholder: 'Contoh: Humas' }),
+              ]),
+            ]),
+            h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } }, [
+              h('button', { type: 'button', className: 'button button--ghost', disabled: busy || gi === 0, onClick: function () { moveGroup(gi, -1); } }, 'Naik'),
+              h('button', { type: 'button', className: 'button button--ghost', disabled: busy || gi === draft.groups.length - 1, onClick: function () { moveGroup(gi, 1); } }, 'Turun'),
+              h('button', { type: 'button', className: 'button button--ghost', disabled: busy, onClick: function () { removeGroup(gi); } }, 'Hapus'),
+            ]),
+          ]),
+          h('div', { style: { display: 'grid', gap: 10 } }, (group.members || []).map(function (m, mi) {
+            return h('div', { key: 'm-' + gi + '-' + mi, style: { display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr) auto', gap: 10, alignItems: 'end' } }, [
+              h('label', { className: 'field' }, [h('span', null, 'Nama'), h('input', { value: m.nama, onInput: function (e) { setMember(gi, mi, 'nama', e.target.value); }, placeholder: 'Nama pengurus' })]),
+              h('label', { className: 'field' }, [h('span', null, 'Posisi / divisi'), h('input', { value: m.posisi, onInput: function (e) { setMember(gi, mi, 'posisi', e.target.value); }, placeholder: 'Contoh: Ketua Umum / Departemen Infokomedia' })]),
+              h('button', { type: 'button', className: 'button button--ghost', disabled: busy, onClick: function () { removeMember(gi, mi); } }, 'Hapus'),
+            ]);
+          })),
+          h('div', { style: { marginTop: 10 } }, [
+            h('button', { type: 'button', className: 'button button--ghost', disabled: busy, onClick: function () { addMember(gi); } }, '+ Tambah Anggota'),
+          ]),
+        ]);
+      }),
+
+      h('div', { className: 'election-admin__actions', style: { marginTop: 8 } }, [
+        h('button', { type: 'button', className: 'button button--ghost', disabled: busy, onClick: addGroup }, '+ Tambah Divisi/Bagian'),
+        h('button', { type: 'button', className: 'button button--primary', disabled: busy, onClick: save }, busy ? 'Menyimpan...' : 'Simpan Perubahan'),
+      ]),
+
+      h('p', { className: 'admin-panel__copy', style: { marginTop: 14 } }, 'Catatan: NIA tidak ditampilkan di portal publik. Pastikan Apps Script sudah di-deploy ulang (New version) agar simpan/toggle berfungsi.'),
+    ]);
+  };
+
   window.GGAdminElection = function GGAdminElection() {
     const React = window.GGReact;
     const h = React.createElement;
