@@ -562,8 +562,6 @@ function doPost(e) {
       });
     }
 
-    const adminActions = ['adminState', 'setVoting', 'addVoters', 'removeVoter', 'setCandidates', 'setTitle', 'setMaintenance', 'setCountdowns', 'setDivisiPublic', 'setDivisiData', 'clearVotes'];
-
     if (action === 'addVoters') {
       const roster = readRoster_();
       const seen = new Set(roster.map(v => v.nomorInduk));
