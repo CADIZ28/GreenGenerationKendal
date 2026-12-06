@@ -480,6 +480,8 @@ function publicData_() {
       maintenanceUntil: data.state.maintenanceUntil,
       votingOpenAt: data.state.votingOpenAt,
       votingCloseAt: data.state.votingCloseAt,
+      showDivisi: data.state.showDivisi === true,
+      divisi: data.state.divisi,
       candidates: data.state.candidates
     },
     totals: data.totals
