@@ -40,6 +40,7 @@ const files = [
   "logo.png",
   "manifest.webmanifest",
   "robots.txt",
+  "sitemap.xml",
 ];
 
 const folders = ["assets", "gallery"];

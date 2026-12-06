@@ -32,6 +32,7 @@ const files = [
   "logo.png",
   "manifest.webmanifest",
   "robots.txt",
+  "sitemap.xml",
   "_headers",
   "_redirects",
 ];

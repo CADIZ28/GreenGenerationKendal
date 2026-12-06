@@ -20,42 +20,126 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light" />
     <meta name="theme-color" content="#0E4743" />
-    <title>Pemilihan Ketua Green Generation 2026 — Realtime</title>
+    <title>Pemilihan Ketua Green Generation Kendal 2026 | Suara Realtime</title>
     <meta
       name="description"
-      content="Pemilihan Ketua Green Generation Kabupaten Kendal 2026. Pilih satu kandidat dengan NIA, pantau perolehan suara realtime, dan lihat hasil akhirnya."
+      content="Pemilihan Ketua Green Generation Kabupaten Kendal 2026. Pilih satu kandidat dengan NIA, pantau perolehan suara realtime, dan lihat hasil akhir pemilihan."
     />
-    <meta name="robots" content="index, follow" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="author" content="Green Generation Kendal" />
+    <meta name="application-name" content="Green Generation Kendal" />
+    <meta name="keywords" content="Green Generation Kendal, pemilihan ketua Green Generation, Pemilihan Ketua Green Generation 2026, voting Green Generation Kendal, pemilihan ketua organisasi Kendal, hasil suara realtime" />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="favicon.svg" />
     <link id="ggCanonical" rel="canonical" href="https://greengenerationkendal.my.id/" />
+    <link rel="alternate" href="https://greengenerationkendal.my.id/" hreflang="id" />
 
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="id_ID" />
-    <meta property="og:site_name" content="Green Generation" />
+    <meta property="og:site_name" content="Green Generation Kendal" />
     <meta id="ggOgUrl" property="og:url" content="https://greengenerationkendal.my.id/" />
-    <meta property="og:title" content="Pemilihan Ketua Green Generation 2026" />
+    <meta property="og:title" content="Pemilihan Ketua Green Generation Kendal 2026" />
     <meta
       property="og:description"
       content="Pilih satu kandidat dengan NIA. Hasil suara diperbarui realtime dan NIA hangus setelah digunakan."
     />
-    <meta name="twitter:card" content="summary" />
-    <meta name="twitter:title" content="Pemilihan Ketua Green Generation 2026" />
+    <meta id="ggOgImage" property="og:image" content="https://greengenerationkendal.my.id/logo.png" />
+    <meta property="og:image:alt" content="Logo Green Generation Kendal" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Pemilihan Ketua Green Generation Kendal 2026" />
     <meta
       name="twitter:description"
       content="Pilih satu kandidat dengan NIA. Hasil suara diperbarui realtime dan NIA hangus setelah digunakan."
     />
+    <meta id="ggTwitterImage" name="twitter:image" content="https://greengenerationkendal.my.id/logo.png" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://greengenerationkendal.my.id/#organization",
+            "name": "Green Generation Kendal",
+            "url": "https://greengenerationkendal.my.id/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://greengenerationkendal.my.id/logo.png"
+            }
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://greengenerationkendal.my.id/#website",
+            "url": "https://greengenerationkendal.my.id/",
+            "name": "Green Generation Kendal",
+            "inLanguage": "id-ID",
+            "publisher": { "@id": "https://greengenerationkendal.my.id/#organization" }
+          },
+          {
+            "@type": "WebPage",
+            "@id": "https://greengenerationkendal.my.id/#webpage",
+            "url": "https://greengenerationkendal.my.id/",
+            "name": "Pemilihan Ketua Green Generation Kendal 2026",
+            "description": "Pemilihan Ketua Green Generation Kabupaten Kendal 2026 dengan hasil suara realtime.",
+            "inLanguage": "id-ID",
+            "isPartOf": { "@id": "https://greengenerationkendal.my.id/#website" },
+            "about": { "@id": "https://greengenerationkendal.my.id/#organization" }
+          }
+        ]
+      }
+    </script>
 
     <script>
       /* Samakan canonical/og:url dengan alamat tempat situs benar-benar
          dijalankan (github.io, domain sendiri, atau localhost). */
       (function () {
-        var url = window.location.origin + (window.GG_BASE_PATH || "") + "/";
+        var origin = window.location.origin;
+        var base = window.GG_BASE_PATH || "";
+        var path = window.location.pathname || "/";
+        if (base && (path === base || path.indexOf(base + "/") === 0)) path = path.slice(base.length) || "/";
+        path = path.replace(/\/index\.html$/, "/").replace(/\.html$/, "");
+        if (!path || path === "/") path = "/";
+        else path = "/" + path.replace(/^\/+|\/+$/g, "");
+        var pageUrl = origin + base + (path === "/" ? "/" : path);
+        var rootUrl = origin + base + "/";
+        var imageUrl = origin + base + "/logo.png";
+
         var canonical = document.getElementById("ggCanonical");
         var ogUrl = document.getElementById("ggOgUrl");
-        if (canonical) canonical.href = url;
-        if (ogUrl) ogUrl.setAttribute("content", url);
+        var ogImage = document.getElementById("ggOgImage");
+        var twImage = document.getElementById("ggTwitterImage");
+        if (canonical) canonical.href = pageUrl;
+        if (ogUrl) ogUrl.setAttribute("content", pageUrl);
+        if (ogImage) ogImage.setAttribute("content", imageUrl);
+        if (twImage) twImage.setAttribute("content", imageUrl);
+
+        var ld = document.querySelector('script[type="application/ld+json"]');
+        if (ld) {
+          try {
+            var data = JSON.parse(ld.textContent || "{}");
+            var graph = data["@graph"] || [];
+            graph.forEach(function (node) {
+              if (node["@id"] === rootUrl + "#organization") { node.url = rootUrl; if (node.logo) node.logo.url = imageUrl; }
+              if (node["@id"] === rootUrl + "#website") { node.url = rootUrl; node.publisher = { "@id": rootUrl + "#organization" }; }
+              if (node["@id"] === rootUrl + "#webpage") {
+                node.url = pageUrl;
+                node.isPartOf = { "@id": rootUrl + "#website" };
+                node.about = { "@id": rootUrl + "#organization" };
+              }
+            });
+            ld.textContent = JSON.stringify(data);
+          } catch (e) { /* abaikan */ }
+        }
+
+        var robots = document.querySelector('meta[name="robots"]');
+        if (robots) {
+          var isAdmin = path === "/admin" || path.indexOf("/admin/") === 0;
+          var is404 = /\/404(\.html)?$/.test(window.location.pathname || "");
+          if (isAdmin || is404) robots.setAttribute("content", "noindex, nofollow, noarchive");
+        }
       })();
     </script>
 

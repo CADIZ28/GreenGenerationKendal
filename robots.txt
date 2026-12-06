@@ -1,4 +1,11 @@
-User-agent: *
+﻿User-agent: *
 Allow: /
+
 Disallow: /admin
+Disallow: /admin/
 Disallow: /GreenGenerationKendal/admin
+Disallow: /GreenGenerationKendal/admin/
+Disallow: /maintenance.html
+Disallow: /GreenGenerationKendal/maintenance.html
+
+Sitemap: https://greengenerationkendal.my.id/sitemap.xml

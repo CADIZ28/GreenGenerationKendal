@@ -1,6 +1,6 @@
 {
-  "name": "Pemilihan Ketua Green Generation 2026",
-  "short_name": "Pemilihan GG",
+  "name": "Green Generation Kendal",
+  "short_name": "GG Kendal",
   "description": "Pemilihan Ketua Green Generation Kabupaten Kendal 2026 dengan hasil suara realtime.",
   "start_url": "./",
   "display": "standalone",
@@ -12,7 +12,18 @@
       "src": "favicon.svg",
       "type": "image/svg+xml",
       "sizes": "any",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "logo.png",
+      "type": "image/png",
+      "sizes": "192x192",
       "purpose": "any"
     }
+  ],
+  "scope": "./",
+  "categories": [
+    "education",
+    "government"
   ]
 }
